@@ -1,5 +1,5 @@
 // 씽씽 구름 카트 화면
-import { TRACKS, SEG, MAX, STEP, buildTrack, segAt, clock, cupSpec, goalTimes, mapPoints, mapPath, POINTS, PARTS, COST } from './kart.js';
+import { TRACKS, SEG, MAX, STEP, buildTrack, segAt, clock, cupSpec, goalTimes, FULL, mapPoints, mapPath, POINTS, PARTS, COST } from './kart.js';
 import { ITEMS, newRace, stepRace, useItem, placeOf, placeStars, ranking } from './race.js';
 import { mochiKart, cheerKart, friendKart, cookie, gift, itemSvg, itemArt, RIVAL_COLOR, THEMES } from './kart-art.js';
 import { friend } from './art.js';
@@ -14,14 +14,14 @@ const keys = { ArrowLeft: -1, ArrowRight: 1 };
 export function openRace(cfg) {
   close(); deeper(); scrollTo(0, 0);
   const track = cfg.track, theme = THEMES[track.theme];
-  app.innerHTML = `<div id="race"><canvas id="road3d" aria-label="${track.name} 경주 화면"></canvas><button data-go="home" class="quit" aria-label="그만두기">✕</button><b id="place"></b><svg id="map" viewBox="0 0 100 100" aria-hidden="true"><path d="${mapPath(track.n)}" class="rim"/><path d="${mapPath(track.n)}" class="lane"/><g id="dots"></g></svg><div id="podium"></div><div class="hud"><b id="lap"></b><b id="clock"></b></div><div id="big" role="status"></div>
-<button class="mode" data-act="mode">조작: ${s.kartPro ? '고수' : '쉬움'}</button><p id="tip">${cfg.tip ?? (s.kartPro ? '굽은 길에서 드리프트를 누르다 떼면 부스트!' : '◀ ▶ 를 누르고 있으면 움직여요. 쿠키를 부숴 봐요!')}</p>
+  app.innerHTML = `<div id="race"><canvas id="road3d" aria-label="${track.name} 경주 화면"></canvas><button data-go="home" class="quit" aria-label="그만두기">✕</button><b id="place"></b><svg id="map" viewBox="0 0 100 100" aria-hidden="true"><path d="${mapPath(track.n)}" class="rim"/><path d="${mapPath(track.n)}" class="lane"/><g id="dots"></g></svg><div id="podium"></div><div id="fuel" aria-label="쿠키 게이지"><span></span><div><i></i></div></div><div id="feed" aria-live="off"></div><div class="hud"><b id="lap"></b><b id="clock"></b></div><div id="big" role="status"></div>
+<button class="mode" data-act="mode">조작: ${s.kartPro ? '고수' : '쉬움'}</button><p id="tip">${cfg.tip ?? (s.kartPro ? '굽은 길에서 드리프트를 누르다 떼면 부스트!' : '◀ ▶ 를 누르고 있으면 움직여요. 쿠키 10개를 모으면 무적 대시!')}</p>
 ${s.kartPro ? `<div class="wheel"><div id="stick" role="slider" aria-label="방향" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0" tabindex="0"><span>◀</span><i></i><span>▶</span></div><div class="right"><button id="item" type="button" aria-label="아이템 없음" disabled></button><button id="drift" type="button">드리프트</button></div></div>`
     : '<div class="wheel easy"><button class="turn" data-turn="-1" aria-label="왼쪽">◀</button><button id="item" type="button" aria-label="아이템 없음" disabled></button><button class="turn" data-turn="1" aria-label="오른쪽">▶</button></div>'}</div>`;
   const cv = $('#road3d'), c = cv.getContext('2d');
   const race = newRace(track, cfg.level, Math.random, { up: s.parts, solo: cfg.solo });
   for (const a of race.karts.slice(1)) rivals[a.who] ??= friendKart(a.who, RIVAL_COLOR[a.who])[0];
-  r = { cfg, track, trail: [], theme, cv, c, race, k: race.karts[0], place: 0, held: null, input: { steer: 0, drift: false, easy: !s.kartPro }, wait: 3.6, last: 0, acc: 0, bits: [], sky: 0, art: mochiKart(s.wear), cheer: cheerKart(s.wear), party: 0, paper: [], pts: mapPoints(track.n), shown: '', shake: 0, off: new AbortController(), id: 0 };
+  r = { cfg, track, trail: [], theme, cv, c, race, k: race.karts[0], place: 0, held: null, input: { steer: 0, drift: false, easy: !s.kartPro }, wait: 3.6, last: 0, acc: 0, bits: [], sky: 0, art: mochiKart(s.wear), cheer: cheerKart(s.wear), party: 0, paper: [], pts: mapPoints(track.n), flag: startFlag(mapPoints(track.n)), shown: '', shake: 0, off: new AbortController(), id: 0 };
   const sig = { signal: r.off.signal };
   if (s.kartPro) {
     const stick = $('#stick'), drift = $('#drift'); let pid = null;
@@ -47,6 +47,11 @@ ${s.kartPro ? `<div class="wheel"><div id="stick" role="slider" aria-label="방�
   addEventListener('resize', fit, sig); fit();
   r.id = requestAnimationFrame(frame);
 }
+// 미니맵의 출발선: 길을 가로지르는 바둑판 줄과 깃발
+function startFlag(m) {
+  const [x, y] = m[0], [a, b] = m[6], deg = Math.atan2(b - y, a - x) * 180 / Math.PI, side = x > 50 ? -1 : 1;
+  return `<g transform="translate(${x} ${y}) rotate(${deg})"><rect x="-4" y="-10" width="8" height="20" fill="#fff" stroke="#3b2a3a" stroke-width="1.5"/>${[0, 1, 2, 3, 4].map(i => `<rect x="${i % 2 ? 0 : -4}" y="${-10 + i * 4}" width="4" height="4" fill="#3b2a3a"/>`).join('')}</g><text x="${x + side * 13}" y="${y + 4}" text-anchor="${side > 0 ? 'start' : 'end'}" font-size="12" font-weight="900" fill="#fff" stroke="#5b4256" stroke-width="3" paint-order="stroke">출발</text>`;
+}
 function fire() {
   if (!r || r.wait > 0) return; const it = useItem(r.race, r.k); if (!it) return;
   play(it === 'rocket' ? 'smash' : 'good'); flash({ rocket: '로켓 슝!', jelly: '젤리 퐁!', bubble: '방울 발사!', shield: '보호막!' }[it]);
@@ -70,16 +75,18 @@ function tick() {
   if (r.cfg.solo && !k.done && r.trail.length <= k.time * 10) r.trail.push([Math.round(k.z), Math.round(k.x * 100)]); // 0.1초마다 발자국
   for (const e of stepRace(race, r.input)) {
     if (e === 'cookie') { play('crack'); navigator.vibrate?.(15); burst('#e0a25c'); }
+    else if (e === 'dash') { play('win'); navigator.vibrate?.([40, 30, 40]); flash('무적 대시!'); burst('#ffd36e'); }
     else if (e === 'pad') { play('good'); flash('슝!'); burst('#7fe3ff'); }
     else if (e === 'boost') { play('good'); flash('드리프트 부스트!'); }
     else if (e === 'lap') { play('buy'); flash(k.lap === track.laps ? '마지막 바퀴!' : `${k.lap}바퀴째!`); }
     else if (e === 'gift') play('buy');
-    else if (e === 'hit') { play('bad'); navigator.vibrate?.(80); flash('어질어질!'); burst('#8ed682'); }
+    else if (e === 'hit') { play('bad'); navigator.vibrate?.(80); flash('쿠키를 떨어뜨렸어요!'); burst('#d98a3a'); }
     else if (e === 'block') { play('crack'); flash('막았다!'); }
     else if (e === 'got') { play('smash'); flash('명중!'); }
     else if (e === 'bump') play('tap');
     else if (e === 'finish') return done();
   }
+  while (race.news.length) { const [who, it] = race.news.shift(), e = $('#feed'); e.innerHTML = `${friend(who)}<b>${it === 'dash' ? '무적 대시!' : `${ITEMS[it]} 사용!`}</b>`; e.classList.remove('hit'); void e.offsetWidth; e.classList.add('hit'); }
   if (r.party) { r.party = Math.max(.01, r.party - STEP); for (const q of r.paper) { q.y += q.v * STEP; q.a += STEP * 5; } }
   r.sky += segAt(track, k.z).curve * k.v / MAX * .0016;
   for (const b of r.bits) { b.x += b.vx * STEP; b.y += b.vy * STEP; b.vy += 900 * STEP; b.t -= STEP; } r.bits = r.bits.filter(b => b.t > 0);
@@ -140,15 +147,19 @@ function render() {
     if (!drawn && i <= kartAt) { drawKart(w, h, u); drawn = true; }
     const p = pts[i], raw = base + i, sg = seg(raw);
     if (i >= kartAt) for (const d of sg.side) put(theme.side[d.art % theme.side.length], p, d.x, 760);
-    const id = (raw % len + len) % len, L = Math.floor(raw / len) + 1;
+    const id = (raw % len + len) % len;
     for (const [q, it] of r.at?.[id] ?? []) {
       if (it.type === 'pad') { const b = pts[Math.min(VIEW, i + 2)]; if (b.Y < p.clip) { quad('#53d6ff', p, b, p.W * .2, b.W * .2, p.W * it.x, b.W * it.x); quad('#fff', p, b, p.W * .06, b.W * .06, p.W * it.x, b.W * it.x); } }
-      else if (k.gone[q] !== L) put(it.type === 'gift' ? gift : cookie, p, it.x, it.type === 'gift' ? 460 : 400, 50);
+      else if (!(r.race.bag.until[q] > r.race.bag.now)) put(it.type === 'gift' ? gift : cookie, p, it.x, it.type === 'gift' ? 460 : 400, 50);
     }
     for (const [f, x, img, size, lift, a] of (live[i] ?? []).sort((m, n) => n[0] - m[0])) {
       const b = pts[i + 1], m = { X: p.X + (b.X - p.X) * f, Y: p.Y + (b.Y - p.Y) * f, W: p.W + (b.W - p.W) * f, sc: p.sc + (b.sc - p.sc) * f, clip: p.clip };
       c.globalAlpha = a?.ghost ? .45 : 1;
       if (a?.spin > 0) { const ww = Math.abs(Math.cos(a.spin * 12)); c.save(); c.translate(m.X + m.W * x, 0); c.scale(Math.max(.15, ww), 1); c.translate(-(m.X + m.W * x), 0); put(img, m, x, size, lift); c.restore(); } else put(img, m, x, size, lift);
+      if (a?.who) { // 먹은 쿠키와 들고 있는 아이템을 머리 위에 보여 준다
+        if (a.dash > 0) { c.globalAlpha = .5 + Math.sin(a.dash * 30) * .3; c.fillStyle = '#ffe45c'; c.beginPath(); c.arc(m.X + m.W * x, m.Y - size * m.sc * w * .27, size * m.sc * w * .32, 0, 7); c.fill(); c.globalAlpha = 1; put(img, m, x, size, lift); }
+        if (a.nom > 0) put(cookie, m, x, 260, 440 + (.5 - a.nom) * 260); else if (a.item) put(itemArt[a.item], m, x, 290, 440);
+      }
       if (a?.shield > 0) put(itemArt.bubble, m, x, size * 1.15, lift - 60);
       c.globalAlpha = 1;
     }
@@ -156,16 +167,18 @@ function render() {
   if (!r.at) { r.at = {}; track.items.forEach((it, q) => (r.at[it.seg] ??= []).push([q, it])); }
   if (k.boost > .3) { c.strokeStyle = '#fffa'; c.lineWidth = 3 * u; for (let i = 0; i < 9; i++) { const a = i * .7 + k.z * .013, q = w * .34 + (i * 53 % 60) * u; c.beginPath(); c.moveTo(w / 2 + Math.cos(a) * q, hor + Math.sin(a) * q * .8); c.lineTo(w / 2 + Math.cos(a) * q * 1.35, hor + Math.sin(a) * q * 1.08); c.stroke(); } }
   const place = k.done ? k.place : placeOf(r.race, k);
-  $('#lap').textContent = `${Math.min(track.laps, lap)}/${track.laps} 바퀴 · 쿠키 ${k.cookies}`; $('#clock').textContent = clock(k.time);
+  $('#lap').textContent = `${Math.min(track.laps, lap)}/${track.laps} 바퀴`;
+  const fuel = k.dash > 0 ? Math.ceil(k.dash / 2.4 * FULL) : k.fuel; if (fuel !== r.fuel) { r.fuel = fuel; const e = $('#fuel'); e.classList.toggle('on', k.dash > 0); e.querySelector('i').style.width = `${fuel / FULL * 100}%`; e.querySelector('span').textContent = k.dash > 0 ? '무적 대시!' : `쿠키 ${fuel}/${FULL}`; } $('#clock').textContent = clock(k.time);
   if (r.cfg.solo) { if (!r.place) { r.place = 1; $('#place').textContent = '타임어택'; $('#place').classList.add('small'); } }
   else if (place !== r.place) { r.place = place; const e = $('#place'); e.textContent = `${place}등`; e.classList.remove('hit'); void e.offsetWidth; e.classList.add('hit'); }
   if (k.item !== r.held) { r.held = k.item; const e = $('#item'); e.disabled = !k.item; e.innerHTML = k.item ? itemSvg(k.item) : ''; e.setAttribute('aria-label', k.item ? `${ITEMS[k.item]} 쓰기` : '아이템 없음'); }
-  const dot = (a, me, col) => { const [x, y] = r.pts[Math.floor((a % track.length) / SEG)]; return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${me ? 7.5 : 4.5}" fill="${col}" stroke="#fff" stroke-width="${me ? 2.5 : 1.5}"/>`; }, [fx, fy] = r.pts[0];
-  $('#dots').innerHTML = `<rect x="${fx - 5}" y="${fy - 2}" width="10" height="4" fill="#5b4256" stroke="#fff"/>` + r.race.karts.slice().reverse().map(a => dot(a.z, a === k, a === k ? '#ff3d6e' : RIVAL_COLOR[a.who])).join('');
+  const dot = (a, me, col) => { const [x, y] = r.pts[Math.floor((a % track.length) / SEG)]; return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${me ? 7.5 : 4.5}" fill="${col}" stroke="#fff" stroke-width="${me ? 2.5 : 1.5}"/>`; };
+  $('#dots').innerHTML = r.flag + r.race.karts.slice().reverse().map(a => dot(a.z, a === k, a === k ? '#ff3d6e' : RIVAL_COLOR[a.who])).join('');
   for (const q of r.paper) { if (q.y < 0 || q.y > 1) continue; c.save(); c.translate((q.x + Math.sin(q.a) * .02) * w, q.y * h); c.rotate(q.a); c.scale(1, Math.cos(q.a * 1.7)); c.fillStyle = q.c; c.fillRect(-q.w * u / 2, -q.w * u / 2, q.w * u, q.w * u); c.restore(); }
 }
 function drawKart(w, h, u) {
   const { c, k } = r, size = 96 * u, bob = Math.sin(k.z / 260) * 1.6 * u * Math.min(1, k.v / MAX * 2), y = h * .4 + h * .42 / 1.42 + 8 * u - bob + (Math.abs(k.x) > 1.08 ? Math.sin(k.z / 60) * 3 * u : 0), look = k.steer < -.35 ? 0 : k.steer > .35 ? 2 : 1, img = r.party ? r.cheer : r.art[look], hop = r.party ? Math.abs(Math.sin(r.party * 6)) * 20 * u : 0;
+  if (k.dash > 0) { const q = c.createRadialGradient(w / 2, y - size * .5, size * .2, w / 2, y - size * .5, size * .85), hue = k.dash * 500 % 360; q.addColorStop(0, `hsl(${hue} 100% 75%)`); q.addColorStop(1, `hsl(${hue} 100% 75% / 0)`); c.fillStyle = q; c.fillRect(w / 2 - size, y - size * 1.4, size * 2, size * 1.8); }
   c.save(); c.translate(w / 2, y); c.fillStyle = '#0002'; c.beginPath(); c.ellipse(0, -3 * u, size * .46, 7 * u, 0, 0, 7); c.fill();
   if (k.boost > 0) { c.fillStyle = '#ffb02e'; for (const x of [-22, 22]) { c.beginPath(); c.moveTo((x - 8) * u, -12 * u); c.lineTo(x * u, (8 + Math.random() * 12) * u); c.lineTo((x + 8) * u, -12 * u); c.fill(); } }
   if (k.drift) { c.fillStyle = k.charge > 1.2 ? '#ff5fa2' : k.charge > .55 ? '#38b6ff' : '#ffffffcc'; for (const x of [-34, 34]) for (let i = 0; i < 4; i++) { c.beginPath(); c.arc((x - k.drift * Math.random() * 18) * u, -Math.random() * 14 * u, (3 + Math.random() * 4) * u, 0, 7); c.fill(); } }

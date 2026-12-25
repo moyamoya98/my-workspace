@@ -65,5 +65,5 @@ const icon = {
   shield: '<path d="M50 8l36 12v28q0 30-36 46Q14 78 14 48V20z" fill="#ffd65c" stroke="#fff" stroke-width="6"/><path d="M50 28l7 14 15 2-11 11 3 15-14-8-14 8 3-15-11-11 15-2z" fill="#fff"/>',
 };
 export const itemSvg = id => `<svg viewBox="0 0 100 100" aria-hidden="true">${icon[id]}</svg>`;
-export const itemArt = { jelly: image(100, 100, icon.jelly), bubble: image(100, 100, icon.bubble) };
+export const itemArt = Object.fromEntries(Object.entries(icon).map(([k, v]) => [k, image(100, 100, v)]));
 export const RIVAL_COLOR = { 3: '#f2b705', 5: '#8d6be0', 1: '#58b9a5', 4: '#ff9a4d', 9: '#4f9be8' };

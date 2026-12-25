@@ -1,4 +1,4 @@
-const CACHE = 'mochi-v9';
+const CACHE = 'mochi-v10';
 const FILES = ['./', 'index.html', 'style.css', 'manifest.webmanifest', 'js/app.js', 'js/ui.js', 'js/game-friends.js', 'js/game-ice.js', 'js/game-jars.js', 'js/ice.js', 'js/jars.js', 'js/blocks.js', 'js/push.js', 'js/match.js', 'js/kart.js', 'js/race.js', 'js/kart-art.js', 'js/game-kart.js', 'js/road.js', 'js/quests.js', 'js/game-match.js', 'js/game-road.js', 'js/push-levels.js', 'js/game-blocks.js', 'js/game-push.js', 'js/puzzle.js', 'js/art.js', 'js/sound.js', 'js/state.js', 'js/mochi.js', 'icons/192.png', 'icons/512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('mochi-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));

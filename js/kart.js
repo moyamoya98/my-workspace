@@ -36,7 +36,7 @@ export const COST = [80, 160, 300, 500, 800];
 export const tuned = up => ({ base: 1 + (up?.engine ?? 0) * .012, power: 1 + (up?.turbo ?? 0) * .12, turn: 1 + (up?.handle ?? 0) * .07 });
 // 타임어택 기준: 부스트 없이 계속 최고 속도로 달린 시간과 비교한다
 export const goalTimes = track => { const t = track.length * track.laps / (MAX * track.speed); return [Math.round(t * GOLD), Math.round(t * SILVER)]; };
-const GOLD = .9, SILVER = .97;
+const GOLD = .87, SILVER = .95;
 const ease = (a, b, t) => a + (b - a) * (.5 - Math.cos(t * Math.PI) / 2);
 const built = {};
 export function buildTrack(n) {
@@ -56,10 +56,13 @@ export function buildTrack(n) {
   for (let i = 4; i < segs.length; i += 5 + Math.floor(rnd() * 6)) segs[i].side.push({ x: (rnd() < .5 ? -1 : 1) * (1.7 + rnd() * 1.8), art: Math.floor(rnd() * 4) });
   return built[n] = { ...def, n, segs, items, length: segs.length * SEG };
 }
-export const newKart = (x = 0) => ({ z: 0, x, v: 0, lap: 1, steer: 0, drift: 0, charge: 0, boost: 0, cookies: 0, top: 1, power: 1, turn: 1, spin: 0, shield: 0, item: '', time: 0, done: false, gone: {} });
+export const FULL = 10; // 쿠키 이만큼이면 무적 대시
+export const newKart = (x = 0) => ({ z: 0, x, v: 0, lap: 1, steer: 0, drift: 0, charge: 0, boost: 0, cookies: 0, fuel: 0, dash: 0, nom: 0, top: 1, power: 1, turn: 1, spin: 0, shield: 0, item: '', time: 0, done: false });
 export const segAt = (track, z) => track.segs[Math.floor(((z % track.length) + track.length) % track.length / SEG)];
 // 한 걸음(1/60초) 진행. 돌려주는 값은 그 사이 일어난 일
-export function stepKart(k, want, track, dt = STEP) {
+// bag: 누가 먹어서 잠시 사라진 물건들. 경주에서는 모두가 같은 것을 쓴다
+export function stepKart(k, want, track, dt = STEP, bag = (k.bag ??= { now: 0, until: {} })) {
+  if (bag === k.bag) bag.now = k.time;
   const input = k.spin > 0 ? { steer: 0, drift: false } : want;
   const ev = [], ratio = k.v / MAX, curve = segAt(track, k.z).curve;
   k.steer += (input.steer - k.steer) * Math.min(1, dt * (track.grip ?? 9));
@@ -69,24 +72,25 @@ export function stepKart(k, want, track, dt = STEP) {
   else if (k.drift) { if (k.charge > .55) { k.boost = Math.max(k.boost, k.charge > 1.2 ? 1.5 : .8); ev.push('boost'); } k.drift = 0; k.charge = 0; }
   k.x += dt * 2 * ratio * (k.steer * k.turn * (k.drift ? 1.5 : 1.05) - curve * PULL * ratio * (1 - easy * .88));
   const wall = easy ? .98 : 2.2; k.x = Math.max(-wall, Math.min(wall, k.x));
-  const off = Math.abs(k.x) > 1.08, top = (off ? .42 : 1) * MAX * (k.boost > 0 ? off ? 1.6 : 1.28 : 1) * k.top * track.speed * (k.spin > 0 ? .3 : 1);
-  k.boost = Math.max(0, k.boost - dt / k.power); k.spin = Math.max(0, k.spin - dt); k.shield = Math.max(0, k.shield - dt);
+  const off = Math.abs(k.x) > 1.08, top = (off ? .42 : 1) * MAX * (k.boost > 0 ? off ? 1.6 : 1.28 : 1) * (k.dash > 0 ? 1.12 : 1) * k.top * track.speed * (k.spin > 0 ? .3 : 1);
+  k.boost = Math.max(0, k.boost - dt / k.power); k.spin = Math.max(0, k.spin - dt); k.nom = Math.max(0, k.nom - dt);
+  if (k.dash > 0) { k.dash = Math.max(0, k.dash - dt); k.boost = Math.max(k.boost, .1); } k.shield = Math.max(0, k.shield - dt);
   k.v += k.v < top ? Math.min(top - k.v, MAX * dt * (k.boost > 0 ? .9 : .36)) : Math.max(top - k.v, -MAX * dt * (k.spin > 0 ? 1.6 : .75));
   const a = k.z; k.z += k.v * dt; k.time += dt;
   const la = Math.floor(a / track.length), base = la * track.length;
   for (const [i, it] of track.items.entries()) for (const z of [base + it.seg * SEG, base + track.length + it.seg * SEG]) {
-    if (z <= a || z > k.z || Math.abs(k.x - it.x) > .27) continue;
+    if (z <= a || z > k.z || Math.abs(k.x - it.x) > .27 || bag.until[i] > bag.now) continue;
     if (it.type === 'pad') { k.boost = Math.max(k.boost, 1.1); ev.push('pad'); }
-    else if (it.type === 'gift') { k.gone[i] = Math.floor(z / track.length) + 1; ev.push('gift'); }
-    else { k.gone[i] = Math.floor(z / track.length) + 1; k.cookies++; k.boost = Math.max(k.boost, .16); ev.push('cookie'); }
+    else if (it.type === 'gift') { if (k.item) continue; bag.until[i] = bag.now + 2.5; ev.push('gift'); }
+    else { bag.until[i] = bag.now + 3; k.nom = .5; k.cookies++; if (!k.dash && ++k.fuel >= FULL) { k.fuel = 0; k.dash = 2.4; ev.push('dash'); } k.boost = Math.max(k.boost, .16); ev.push('cookie'); }
   }
   const lap = Math.floor(k.z / track.length) + 1;
   if (lap > k.lap) { k.lap = lap; if (lap > track.laps && !k.done) { k.done = true; ev.push('finish'); } else ev.push('lap'); }
   return ev;
 }
 // 자동 운전: 앞 굽이를 보고 안쪽으로 돈다. skill 0~1
-export function autopilot(k, track, skill = 1, lane = 0) {
-  const now = segAt(track, k.z).curve, ahead = segAt(track, k.z + 2600).curve, want = lane + Math.sign(ahead) * Math.min(.5, Math.abs(ahead) * .16) * skill;
+export function autopilot(k, track, skill = 1, lane = 0, goal = null) {
+  const now = segAt(track, k.z).curve, ahead = segAt(track, k.z + 2600).curve, want = goal ?? lane + Math.sign(ahead) * Math.min(.5, Math.abs(ahead) * .16) * skill;
   const hold = now * PULL * (k.v / MAX) / (k.drift ? 1.5 : 1.05), steer = Math.max(-1, Math.min(1, hold + (want - k.x) * 2.2));
   return { steer, drift: skill > .5 && Math.abs(now) > 1.9 && k.charge < 1.4 && Math.abs(steer) > .25 };
 }

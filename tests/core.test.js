@@ -141,3 +141,11 @@ test('카트 강화는 빨라지고, 컵은 모두 있는 트랙만 씀', () => 
 test('미니맵: 길이 이어지고 처음과 끝이 만남', () => {
   K.TRACKS.forEach((_, i) => { const m = K.mapPoints(i + 1); m.forEach((q, k) => { const o = m[(k + 1) % m.length]; assert.ok(Math.hypot(q[0] - o[0], q[1] - o[1]) < 2, `트랙 ${i + 1}`); assert.ok(q.every(v => v >= 7 && v <= 93)); }); });
 });
+test('쿠키: 10개면 무적 대시, 먹은 쿠키는 모두에게서 사라짐, 상대도 먹고 씀', () => {
+  const t = K.buildTrack(1), r = R.newRace(t, 1, rng(4)), me = r.karts[0]; let used = 0; const items = new Set();
+  while (!me.done && me.time < 200) { R.stepRace(r, { steer: 0, easy: true }); while (r.news.length) { used++; items.add(r.news.shift()[1]); } }
+  assert.ok(r.karts.slice(1).every(k => k.cookies > 5), `상대 쿠키 ${r.karts.map(k => k.cookies)}`); assert.ok(used >= 5 && items.has('dash'), `상대 사용 ${used} ${[...items]}`);
+  const q = R.newRace(t, 1, rng(4)), [a, b] = q.karts; q.karts.length = 2; const i = t.items.findIndex(x => x.type === 'cookie'); a.z = b.z = t.items[i].seg * 200 - 50; a.x = b.x = t.items[i].x; a.v = b.v = 6000; a.fuel = 9;
+  R.stepRace(q, { steer: 0 }); assert.ok(a.dash > 0); assert.equal(a.cookies + b.cookies, 1); assert.ok(b.spin > 0, '대시에 부딪힌 상대');
+  a.x = 0; q.traps.push({ z: a.z + 60, x: 0, by: b }); R.stepRace(q, { steer: 0 }); assert.equal(a.spin, 0);
+});
