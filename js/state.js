@@ -1,6 +1,6 @@
 // 저장과 성장. 저장 데이터는 이 기기 안에만 남는다.
 const KEY = 'mochi-save';
-export const fresh = () => ({ v: 2, xp: 0, coins: 0, stars: {}, owned: [], wear: '', mute: false, current: null });
+export const fresh = () => ({ v: 2, xp: 0, coins: 0, stars: {}, clear: { ice: {}, jars: {} }, saves: { ice: null, jars: null }, owned: [], wear: '', mute: false, current: null });
 // 레벨 n에서 다음 레벨까지 필요한 경험치
 export const need = n => 60 + (n - 1) * 25;
 export function levelOf(xp) {

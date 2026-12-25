@@ -16,6 +16,7 @@ const PLAY = {
   tap: () => tone(620, 0, .06),
   good: () => tone(520, 0, .13, 'sine', .15, 880),
   bad: () => tone(240, 0, .22, 'triangle', .16, 150),
+  crack: () => { crunch(); tone(1300, 0, .09, 'sine', .08, 900); },
   smash: () => { crunch(); [660, 880, 1100].forEach((f, i) => tone(f, .05 + i * .07, .16)); },
   win: () => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, i * .12, .22, 'triangle', .15)),
   buy: () => [784, 1175].forEach((f, i) => tone(f, i * .1, .2)),
