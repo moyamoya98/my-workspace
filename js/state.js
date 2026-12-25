@@ -1,6 +1,6 @@
 // 저장과 성장. 저장 데이터는 이 기기 안에만 남는다.
 const KEY = 'mochi-save';
-export const fresh = () => ({ v: 1, xp: 0, coins: 0, wins: {}, best: {}, current: null });
+export const fresh = () => ({ v: 2, xp: 0, coins: 0, stars: {}, owned: [], wear: '', mute: false, current: null });
 // 레벨 n에서 다음 레벨까지 필요한 경험치
 export const need = n => 60 + (n - 1) * 25;
 export function levelOf(xp) {
@@ -11,7 +11,11 @@ export function levelOf(xp) {
 export function load(store = localStorage) {
   try {
     const d = JSON.parse(store.getItem(KEY));
-    return d && typeof d === 'object' ? { ...fresh(), ...d } : fresh();
+    if (!d || typeof d !== 'object') return fresh();
+    const s = { ...fresh(), ...d };
+    // 1판의 숫자 스도쿠 진행 판은 새 게임과 맞지 않아 비우고, 레벨과 코인은 이어받는다
+    if (d.v !== 2) { s.v = 2; s.current = null; delete s.wins; delete s.best; }
+    return s;
   } catch { return fresh(); }
 }
 export function save(s, store = localStorage) {

@@ -1,14 +1,25 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { LEVELS, generate, solve } from '../js/sudoku.js';
+import { STAGES, make, solve, logical, broken } from '../js/puzzle.js';
 import { fresh, levelOf, load, save, reward, need } from '../js/state.js';
-for (const k of Object.keys(LEVELS)) test(`스도쿠 ${k}: 해답이 하나`, () => {
-  for (let n = 0; n < 25; n++) {
-    const g = generate(k), r = solve(g.puzzle);
-    assert.equal(r.count, 1); assert.deepEqual(r.first, g.solution);
-    assert.ok(g.clues <= LEVELS[k].clues + 1, `단서 ${g.clues}`);
+test('300개 스테이지: 해답이 하나이고 찍지 않아도 풀림', () => {
+  for (let n = 1; n <= STAGES; n++) {
+    const g = make(n), r = solve(g.puzzle, g.size);
+    assert.equal(r.count, 1, `스테이지 ${n}`); assert.deepEqual(r.first, g.solution);
+    if (!g.expert) assert.ok(logical(g.puzzle, g.size), `스테이지 ${n} 추리`);
+    assert.ok(g.clues < g.size * g.size * .65, `스테이지 ${n} 빈칸 부족`);
   }
+  assert.deepEqual(make(77), make(77));
+});
+test('줄을 완성하면 깨짐', () => {
+  const g = make(1); assert.equal(broken(g.solution, g.solution, 4).size, 16);
+  const c = Array(16).fill(0); g.solution.slice(0, 4).forEach((k, i) => { c[i] = k; });
+  assert.deepEqual([...broken(c, g.solution, 4)], [0, 1, 2, 3]);
+});
+test('1판 저장의 레벨과 코인을 이어받음', () => {
+  const s = load({ getItem: () => JSON.stringify({ v: 1, xp: 90, coins: 33, wins: { easy: 1 }, current: { level: 'easy' } }) });
+  assert.equal(s.xp, 90); assert.equal(s.coins, 33); assert.equal(s.current, null); assert.deepEqual(s.stars, {});
 });
 test('레벨과 저장', () => {
   assert.equal(levelOf(need(1) - 1).level, 1); assert.equal(levelOf(need(1)).level, 2);
