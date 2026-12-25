@@ -12,7 +12,7 @@ await offline(async (p, { read, home, shot, fast }) => {
   }
   // 이름(id)이 겹쳐 표시가 밀려나던 버그와 큰 그림이 글을 덮던 버그 막기
   await home(); await p.click('[data-go=puzzles]'); assert.ok(await p.$$eval('.panel .icon', a => a.every(e => e.getBoundingClientRect().width < 70 && (e.firstElementChild?.getBoundingClientRect().width ?? 0) < 70)), '아이콘 크기'); await shot('l-isle');
-  await p.click('[data-play=match]'); assert.equal(await p.$eval('#left', e => getComputedStyle(e).position), 'static'); await home(); await p.click('[data-go=party]');
+  await p.click('[data-play=match]'); await p.waitForSelector('#hand'); await p.mouse.click(180, 100); assert.equal(await p.$('#hand'), null, '만지면 손가락 안내가 사라짐'); assert.equal(await p.$eval('#left', e => getComputedStyle(e).position), 'static'); await home(); await p.click('[data-go=party]');
   await fast(100); await p.click('[data-play=p_catch]'); await p.click('[data-act=go]'); await p.waitForSelector('.party'); assert.ok((await read()).clear.p_catch[1]); await p.waitForTimeout(120); await shot('m-end'); await p.waitForSelector('.win');
   await p.click('[data-stage="2"]'); await p.waitForSelector('#how'); await home(); await shot('home');
 }, '파티 테스트 통과: 미니게임 전부 열기, 완료 보상');

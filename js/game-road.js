@@ -3,6 +3,7 @@ import { ROAD_STAGES, roadSpec, makeRoad, beside, joined, finished } from './roa
 import { starsFor } from './puzzle.js';
 import { friend, gather } from './art.js';
 import { play } from './sound.js';
+import { burst } from './fx.js';
 import { app, $, s, persist, saved, top, buddy, deeper, finish, say } from './ui.js';
 const INK = ['', '#ff8fa3', '#ffd65c', '#8ed682', '#86c0f5', '#a99fc4', '#ffb3dc', '#cf9a72', '#b49cf5', '#ffa768'];
 let g = null, m = null, now = -1, pid = null;
@@ -21,7 +22,8 @@ function draw(fresh = []) {
   const own = {}; g.paths.forEach((p, k) => p.forEach((i, x) => { own[i] = [k, x]; }));
   const z = m.size, line = g.paths.map((p, k) => p.length > 1 ? `<polyline points="${p.map(i => `${i % z + .5},${Math.floor(i / z) + .5}`).join(' ')}" stroke="${INK[m.kinds[k]]}"/>` : '').join('');
   $('#road').innerHTML = `<svg viewBox="0 0 ${z} ${z}" aria-hidden="true">${line}</svg>` + Array.from({ length: z * z }, (_, i) => { const k = m.ends.findIndex(e => e.includes(i)), o = own[i], ok = o && joined(g.paths[o[0]], m.ends[o[0]]);
-    return `<span class="${ok ? 'ok' : ''} ${fresh.includes(i) ? 'smash' : ''}" ${ok ? `style="background:linear-gradient(${INK[m.kinds[o[0]]]}55 0 0),#fff"` : ''}>${k >= 0 ? friend(m.kinds[k]) : ''}${fresh.includes(i) ? '<em></em><em></em><em></em><em></em>' : ''}</span>`; }).join('');
+    return `<span class="${ok ? 'ok' : ''} ${fresh.includes(i) ? 'smash' : ''}" ${ok ? `style="background:linear-gradient(${INK[m.kinds[o[0]]]}55 0 0),#fff"` : ''}>${k >= 0 ? friend(m.kinds[k]) : ''}</span>`; }).join('');
+  if (fresh.length) burst(fresh.map(i => $('#road').children[i + 1]), 't-ice', { step: .07 });
   $('[data-act=hint]').textContent = `힌트 ${3 - g.hints}`;
 }
 function grab(i) {
@@ -53,6 +55,7 @@ function check() {
   if (g.paths.every((p, i) => joined(p, m.ends[i]))) say('think', '거의 다 왔어요! 남은 빈칸도 길로 채워 주세요');
 }
 export default {
+  show: () => g.n > 2 ? null : m.ends[0].map(i => `#road>span:nth-child(${i + 2})`),
   id: 'road', name: '이리와! 친구 길', desc: '같은 친구끼리 길을 이어요', total: ROAD_STAGES,
   label: n => `${roadSpec(n).size}×${roadSpec(n).size}`, gold: n => roadSpec(n).gold, thumb: n => gather(n, 2),
   icon: () => '<svg viewBox="0 0 64 64"><path d="M14 46V20h36" fill="none" stroke="#8ed682" stroke-width="14" stroke-linejoin="round"/><image href="art/f3.webp" x="0" y="32" width="28" height="28"/><image href="art/f3.webp" x="36" y="6" width="28" height="28"/></svg>',

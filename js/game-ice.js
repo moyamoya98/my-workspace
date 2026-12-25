@@ -2,6 +2,7 @@
 import { ICE_STAGES, iceSpec, makeIce, sprite, clue, lines } from './ice.js';
 import { starsFor } from './puzzle.js';
 import { play } from './sound.js';
+import { burst, word } from './fx.js';
 import { app, $, s, persist, saved, top, buddy, deeper, finish, say } from './ui.js';
 let g = null, m = null, flag = false; // marks: 0 얼음, 1 깨짐, 2 표시, 3 빈 눈
 function open() {
@@ -16,9 +17,10 @@ function draw(fresh = []) {
   let h = '<span></span>' + Array.from({ length: size }, (_, c) => hint(size + c, 'up')).join('');
   for (let r = 0; r < size; r++) { h += hint(r, 'side'); for (let c = 0; c < size; c++) {
     const i = r * size + c, k = g.marks[i];
-    h += `<button data-ice="${i}" class="m${k} ${fresh.includes(i) ? 'smash' : ''}" ${k === 1 ? `style="background:${color[spots[i]]}"` : ''} aria-label="${r + 1}행 ${c + 1}열 ${['얼음', '깨짐', '표시', '빈 눈'][k]}">${fresh.includes(i) ? '<em></em><em></em><em></em><em></em>' : ''}</button>`;
+    h += `<button data-ice="${i}" class="m${k} ${fresh.includes(i) ? 'smash' : ''}" ${k === 1 ? `style="background:${color[spots[i]]}"` : ''} aria-label="${r + 1}행 ${c + 1}열 ${['얼음', '깨짐', '표시', '빈 눈'][k]}"></button>`;
   } }
   $('#ice').innerHTML = h;
+  if (fresh.length && g.marks[fresh[0]] !== 3 || fresh.length > 1) burst(fresh.map(i => $(`[data-ice="${i}"]`)), 't-ice'); if (fresh.length > 1) word('쨍그랑!', $('#ice'));
   $('[data-act=hammer]').classList.toggle('on', !flag); $('[data-act=flag]').classList.toggle('on', flag);
   $('[data-act=hint]').textContent = `힌트 ${3 - g.hints}`;
 }
@@ -32,7 +34,7 @@ function hit(i, hint = false) {
   L.flat().forEach(j => { if (!m.pic[j]) g.marks[j] = 3; });
   play(L.length ? 'smash' : 'crack'); navigator.vibrate?.(L.length ? 35 : 12);
   say(L.length ? 'cheer' : 'happy', L.length ? '한 줄을 다 깼어요!' : '쨍그랑!');
-  const fresh = L.length ? [...new Set(L.flat())] : [i];
+  const fresh = L.length ? [i, ...new Set(L.flat().filter(j => j !== i))] : [i];
   if (m.pic.every((v, j) => !v || g.marks[j] === 1)) { const was = g; draw(fresh); g = null; return finish('ice', was.n, starsFor(was.misses, was.hints), iceSpec(was.n), '요정을 구했어요!'); }
   persist(); draw(fresh);
 }
@@ -45,6 +47,7 @@ export default {
     return { n, marks, misses: 0, hints: 0 };
   },
   open, leave() { g = null; },
+  show() { const i = m.pic.findIndex((v, i) => v && g.marks[i] !== 1); return g.n > 2 || i < 0 ? null : [`[data-ice="${i}"]`]; },
   click(d) {
     if (!g) return;
     if (d.ice) hit(+d.ice);

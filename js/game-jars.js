@@ -1,7 +1,8 @@
 // 유리병 팡팡 화면
-import { JAR_STAGES, CAP, jarSpec, makeJars, movable, pour, full, solved } from './jars.js';
+import { JAR_STAGES, CAP, jarSpec, makeJars, movable, solveJars, pour, full, solved } from './jars.js';
 import { FRIENDS, friend, gather } from './art.js';
 import { play } from './sound.js';
+import { leap, word } from './fx.js';
 import { app, $, s, persist, saved, top, buddy, deeper, finish, say } from './ui.js';
 let g = null, sel = -1;
 const START = '같은 친구 넷을 한 병에 모아요!';
@@ -16,8 +17,9 @@ function draw(pop = -1) {
   $('#jars').style.setProperty('--k', per);
   $('#jars').innerHTML = g.jars.map((j, i) => {
     const f = full(j), label = j.length ? j.map(x => x > 10 ? '가려짐' : FRIENDS[x - 1][0]).join(', ') : '빈 병';
-    return `<button class="jar ${i === sel ? 'sel' : ''} ${f ? 'popped' : ''} ${i === pop ? 'smash' : ''}" data-jar="${i}" aria-label="${i + 1}번 병: ${label}">${Array.from({ length: CAP }, (_, k) => { const x = j[CAP - 1 - k]; return x ? x > 10 ? '<span class="cookie">?</span>' : friend(x) : '<span></span>'; }).join('')}${i === pop ? '<em></em><em></em><em></em><em></em>' : ''}</button>`;
+    return `<button class="jar ${i === sel ? 'sel' : ''} ${f ? 'popped' : ''} ${i === pop ? 'smash' : ''}" data-jar="${i}" aria-label="${i + 1}번 병: ${label}">${Array.from({ length: CAP }, (_, k) => { const x = j[CAP - 1 - k]; return x ? x > 10 ? '<span class="cookie">?</span>' : friend(x) : '<span></span>'; }).join('')}</button>`;
   }).join('');
+  if (pop >= 0) { const e = $(`[data-jar="${pop}"]`), k = g.jars[pop][0] % 10; leap([...e.children].slice(0, CAP), `f${k}`, 0); word('팡!', e); }
   $('[data-act=extra]').disabled = g.extra; $('[data-act=undo]').disabled = !g.undo.length;
 }
 function tap(i) {
@@ -39,6 +41,7 @@ export default {
   thumb: n => gather(n), icon: () => '<svg viewBox="0 0 64 64"><path d="M16 8h32v36q0 14-16 14T16 44z" fill="#fff" stroke="#8fb8d8" stroke-width="4"/><image href="art/f3.webp" x="20" y="14" width="24" height="20"/><image href="art/f3.webp" x="20" y="33" width="24" height="20"/></svg>',
   create: n => ({ n, jars: makeJars(n).jars, undo: [], back: 0, extra: false }),
   open, leave() { g = null; },
+  show() { const p = g.n > 2 ? null : solveJars(g.jars)?.[0]; return p && [`[data-jar="${p[0]}"]`, `[data-jar="${p[1]}"]`]; },
   click(d) {
     if (!g) return;
     if (d.jar) tap(+d.jar);

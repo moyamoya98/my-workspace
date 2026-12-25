@@ -4,6 +4,7 @@ import { parse, move, walks, pathTo, solvePush } from './push.js';
 import { mochi } from './mochi.js';
 import { friend, gather } from './art.js';
 import { play } from './sound.js';
+import { burst, leap, word } from './fx.js';
 import { app, $, s, persist, saved, top, buddy, deeper, finish, say } from './ui.js';
 let g = null, b = null, walking = 0, from = null;
 const spec = n => { const gold = n % 10 === 0, m = gold ? 2 : 1, par = LEVELS[n - 1][1]; return { gold, par, xp: (15 + par * 4) * m, coins: (6 + par) * m }; };
@@ -18,7 +19,8 @@ function open() {
   say('think', '상자를 별 자리로 밀면 팡 터져요!'); draw();
 }
 function draw(pop = -1, mood = 'happy') {
-  $('#yard').innerHTML = b.walls.map((w, i) => `<button data-sq="${i}" class="${w ? 'bush' : ''} ${b.goals.includes(i) ? 'goal' : ''} ${i === pop ? 'smash' : ''}" aria-label="${w ? '덤불' : i === b.me ? '모찌' : b.boxes.includes(i) ? '상자' : b.goals.includes(i) ? '별 자리' : '빈칸'}">${b.boxes.includes(i) ? '<span class="box"></span>' : ''}${i === b.me ? mochi(mood, 60, s.wear) : ''}${i === pop ? `<span class="out">${friend(who(i))}</span><em></em><em></em><em></em><em></em>` : ''}</button>`).join('');
+  $('#yard').innerHTML = b.walls.map((w, i) => `<button data-sq="${i}" class="${w ? 'bush' : ''} ${b.goals.includes(i) ? 'goal' : ''} ${i === pop ? 'smash' : ''}" aria-label="${w ? '덤불' : i === b.me ? '모찌' : b.boxes.includes(i) ? '상자' : b.goals.includes(i) ? '별 자리' : '빈칸'}">${b.boxes.includes(i) ? '<span class="box"></span>' : ''}${i === b.me ? mochi(mood, 60, s.wear) : ''}</button>`).join('');
+  if (pop >= 0) { const e = $(`[data-sq="${pop}"]`); burst([e], 't-crate', { stars: 8 }); leap([e], `f${who(pop)}`, 0); word('팡!', $('#yard')); }
   $('[data-act=undo]').disabled = !g.undo.length; $('[data-act=hint]').textContent = `힌트 ${3 - g.hints}`;
 }
 function go(dir) {
@@ -37,6 +39,7 @@ export default {
   label: n => `밀기 ${spec(n).par}번`, gold: n => spec(n).gold, thumb: n => gather(n, 2), create, open,
   icon: () => '<svg viewBox="0 0 64 64"><rect x="7" y="9" width="50" height="48" rx="8" fill="#e0a25c" stroke="#a8683c" stroke-width="4"/><path d="M7 24h50M32 9v48" stroke="#a8683c" stroke-width="4"/><path d="M32 26l4 8 9 1-7 6 2 9-8-5-8 5 2-9-7-6 9-1z" fill="#ffe07a"/></svg>',
   leave() { walking++; g = null; },
+  show() { const x = g.n > 2 ? null : solvePush(b)?.[0]; if (!x) return null; const at = x.box - { up: -b.w, down: b.w, left: -1, right: 1 }[x.dir], box = `[data-sq="${x.box}"]`; return at === b.me ? [box] : [`[data-sq="${at}"]`, box]; },
   click(d) {
     if (!g) return;
     if (d.dir) { walking++; go(d.dir); }

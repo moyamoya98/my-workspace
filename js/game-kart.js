@@ -4,7 +4,7 @@ import { ITEMS, newRace, stepRace, useItem, placeOf, placeStars, ranking } from 
 import { mochiKart, cheerKart, friendKart, cookie, gift, itemSvg, itemArt, RIVAL_COLOR, THEMES } from './kart-art.js';
 import { friend } from './art.js';
 import { mochi } from './mochi.js';
-import { play } from './sound.js';
+import { play, music } from './sound.js';
 import { app, $, s, persist, saved, top, buddy, say, toast, deeper, finish } from './ui.js';
 const VIEW = 130, HALF = 1000, CAM = 1000, DEPTH = 1.19, NEAR = CAM * DEPTH * 1.42;
 let r = null; // 진행 중인 경주
@@ -12,7 +12,7 @@ const rivals = {}; // 상대 카트 그림
 const keys = { ArrowLeft: -1, ArrowRight: 1 };
 // 경주 하나를 연다. cfg: { track, level, solo, best, ghost, done(결과) }
 export function openRace(cfg) {
-  close(); deeper(); scrollTo(0, 0);
+  close(); music('race'); deeper(); scrollTo(0, 0);
   const track = cfg.track, theme = THEMES[track.theme];
   app.innerHTML = `<div id="race"><canvas id="road3d" aria-label="${track.name} 경주 화면"></canvas><div id="rush"></div>${s.flat ? '' : `<div id="grid"><b>${track.name}</b><span>경주장으로 가는 중…</span></div>`}<button data-go="home" class="quit" aria-label="그만두기">✕</button><b id="place"></b><svg id="map" viewBox="0 0 100 100" aria-hidden="true"><path d="${mapPath(track.n)}" class="rim"/><path d="${mapPath(track.n)}" class="lane"/><g id="dots"></g></svg><div id="podium"></div><div id="fuel" aria-label="쿠키 게이지"><span></span><div><i></i></div></div><div id="feed" aria-live="off"></div><div class="hud"><b id="lap"></b><b id="clock"></b></div><div id="big" role="status"></div>
 <button class="mode" data-act="mode">조작: ${s.kartPro ? '고수' : '쉬움'}</button><p id="tip">${cfg.tip ?? (s.kartPro ? '굽은 길에서 드리프트를 누르다 떼면 부스트!' : '◀ ▶ 를 누르고 있으면 움직여요. 쿠키 10개를 모으면 무적 대시!')}</p>

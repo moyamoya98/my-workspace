@@ -2,6 +2,7 @@
 import { N, SHAPES, BLOCK_STAGES, blockSpec, makeBlocks, fits, place, deal, stuck, left } from './blocks.js';
 import { friend, gather } from './art.js';
 import { play } from './sound.js';
+import { burst, leap, word } from './fx.js';
 import { app, $, s, persist, saved, top, buddy, deeper, finish, say } from './ui.js';
 let g = null, sel = -1, drag = null, skipClick = false;
 const pieceSvg = ([shape, color], unit) => { const c = SHAPES[shape], w = Math.max(...c.map(x => x[1])) + 1, h = Math.max(...c.map(x => x[0])) + 1; return `<span class="piece" style="width:${w * unit}px;height:${h * unit}px">${c.map(([y, x]) => `<i class="c${color}" style="left:${x * unit}px;top:${y * unit}px;width:${unit}px;height:${unit}px"></i>`).join('')}</span>`; };
@@ -12,7 +13,7 @@ function open() {
   say('think', '줄을 꽉 채워 친구들을 꺼내 줘요!'); draw();
 }
 function draw(broken = []) {
-  $('#blocks').innerHTML = g.grid.map((x, i) => `<button data-bx="${i}" class="${x > 30 ? 'icy' : x > 20 ? 'pal' : x ? `c${x}` : ''} ${broken.includes(i) ? 'smash' : ''}" aria-label="${Math.floor(i / N) + 1}행 ${i % N + 1}열 ${x > 20 ? '친구' : x ? '블록' : '빈칸'}">${x > 20 ? friend(x % 10) : ''}${broken.includes(i) ? '<em></em><em></em><em></em><em></em>' : ''}</button>`).join('');
+  $('#blocks').innerHTML = g.grid.map((x, i) => `<button data-bx="${i}" class="${x > 30 ? 'icy' : x > 20 ? 'pal' : x ? `c${x}` : ''} ${broken.includes(i) ? 'smash' : ''}" aria-label="${Math.floor(i / N) + 1}행 ${i % N + 1}열 ${x > 20 ? '친구' : x ? '블록' : '빈칸'}">${x > 20 ? friend(x % 10) : ''}</button>`).join('');
   $('#tray').innerHTML = g.tray.map((p, i) => `<button data-piece="${i}" class="${i === sel ? 'on' : ''}" ${p ? '' : 'disabled'} aria-label="조각 ${i + 1}">${p ? pieceSvg(p, 19) : ''}</button>`).join('');
   $('#left').textContent = `남은 친구 ${left(g.grid)}`; $('[data-act=swap]').disabled = g.swapped;
 }
@@ -46,12 +47,12 @@ function up(e) {
 function stopDrag() { drag?.ghost?.remove(); drag = null; removeEventListener('pointermove', moving); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); }
 function put(i, r, c, quiet = false) {
   if (!fits(g.grid, g.tray[i][0], r, c)) { if (!quiet) say('oops', '거기엔 들어가지 않아요'); return; }
-  const o = place(g.grid, g.tray[i], r, c); g.grid = o.grid; g.tray[i] = null; g.used++; sel = -1;
+  const color = g.tray[i][1], was = g.grid, at = SHAPES[g.tray[i][0]].map(([y, x]) => (r + y) * N + c + x), o = place(g.grid, g.tray[i], r, c), show = () => { if (!o.lines) return; const cell = j => $(`[data-bx="${j}"]`), hit = [...o.broken].sort((a, b) => at.includes(b) - at.includes(a)), out = hit.filter(j => was[j] > 20 && !g?.grid[j]); burst(hit.map(cell), k => { const v = was[hit[k]]; return v > 20 ? 't-ice' : `t-b${v || color}`; }); leap(out.map(cell), k => `f${was[out[k]] % 10}`); word(o.lines > 1 ? `${o.lines}줄 와장창!` : '와장창!', $('#blocks')); }; g.grid = o.grid; g.tray[i] = null; g.used++; sel = -1;
   if (o.lines) { play('smash'); navigator.vibrate?.(35); say('cheer', o.freed.length ? `친구 ${o.freed.length}명을 꺼냈어요!` : o.lines > 1 ? `${o.lines}줄 와장창!` : '와장창!'); } else play('tap');
-  if (!left(g.grid)) { const w = g, sp = blockSpec(w.n); draw(o.broken); g = null; return finish('blocks', w.n, w.swapped ? Math.min(2, w.used <= sp.par * 1.6 ? 2 : 1) : w.used <= sp.par ? 3 : w.used <= sp.par * 1.6 ? 2 : 1, sp, '모두 꺼냈어요!'); }
+  if (!left(g.grid)) { const w = g, sp = blockSpec(w.n); draw(o.broken); g = null; show(); return finish('blocks', w.n, w.swapped ? Math.min(2, w.used <= sp.par * 1.6 ? 2 : 1) : w.used <= sp.par ? 3 : w.used <= sp.par * 1.6 ? 2 : 1, sp, '모두 꺼냈어요!'); }
   if (g.tray.every(p => !p)) g.tray = deal(g.grid);
   if (stuck(g)) say('oops', g.swapped ? '놓을 곳이 없어요. 처음부터 해 볼까요?' : '놓을 곳이 없어요. 새 조각을 받아 보세요!');
-  persist(); draw(o.broken);
+  persist(); draw(o.broken); show();
 }
 const create = n => { const { grid, tray } = makeBlocks(n); return { n, grid, tray, used: 0, swapped: false }; };
 export default {
@@ -59,6 +60,7 @@ export default {
   label: n => `친구 ${blockSpec(n).friends}명`, gold: n => blockSpec(n).gold, thumb: n => gather(n, 1), create, open,
   icon: () => '<svg viewBox="0 0 64 64"><g stroke="#fff" stroke-width="3"><rect x="6" y="32" width="26" height="26" rx="6" fill="#f58fa3"/><rect x="32" y="32" width="26" height="26" rx="6" fill="#f58fa3"/><rect x="32" y="6" width="26" height="26" rx="6" fill="#f58fa3"/></g></svg>',
   leave() { stopDrag(); g = null; },
+  show() { if (g.n > 2 || !g.tray[0]) return null; const i = g.grid.findIndex((_, i) => fits(g.grid, g.tray[0][0], Math.floor(i / N), i % N) && i >= N * 4); return i < 0 ? null : ['[data-piece="0"]', `[data-bx="${i}"]`]; },
   click(d) {
     if (!g || skipClick) return;
     if (d.piece) { sel = sel === +d.piece ? -1 : +d.piece; play('tap'); draw(); }

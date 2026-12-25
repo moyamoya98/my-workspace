@@ -19,8 +19,9 @@ for (const g of [kart, cup, time, match, friends, blocks, road, jars, push, ice,
 const PAGE = 12;
 let active = null, atHome = false, stale = false;
 sound.mute = s.mute;
-preload(s.wear);
-const leave = () => { active?.leave(); active = null; atHome = false; stop(); music(''); };
+preload(s.wear); preloadFx();
+import { hand, clear, preloadFx } from './fx.js';
+const leave = () => { active?.leave(); active = null; atHome = false; stop(); music(''); clear(); };
 // 새 버전을 받으면 처음 화면에서만 바꿔서, 하던 게임이 끊기지 않게 한다
 const refresh = () => { if (stale && atHome) { persist(); location.reload(); } };
 addEventListener('popstate', () => { persist(); home(); });
@@ -66,7 +67,7 @@ function start(id, n) {
   const c = saved(id);
   if (c && c.n !== n && !confirm(`진행 중인 스테이지 ${c.n}을 그만두고 시작할까요?`)) return;
   if (c?.n !== n) { setSaved(id, games[id].create(n)); persist(); }
-  leave(); active = games[id]; active.open();
+  leave(); active = games[id]; active.open(); music('puzzle'); hand(active.show?.());
 }
 function wear(k) {
   const [name, price] = HATS[k];

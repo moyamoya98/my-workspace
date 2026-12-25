@@ -2,6 +2,7 @@
 import { STAGES, SHAPES, spec, make, units, broken, starsFor } from './puzzle.js';
 import { FRIENDS, friend, scene } from './art.js';
 import { play } from './sound.js';
+import { burst, word } from './fx.js';
 import { app, $, s, persist, top, buddy, deeper, finish, say } from './ui.js';
 let game = null, sel = -1, notes = false;
 function resume() {
@@ -19,10 +20,11 @@ function draw(fresh = new Set()) {
     const r = Math.floor(i / size), c = i % size, bad = k && k !== g.solution[i];
     const cl = [g.puzzle[i] && 'given', bad && 'bad', near.has(i) && 'peer', k && k === v && 'same', i === sel && 'sel', out.has(i) && 'open', fresh.has(i) && 'smash', (c + 1) % w === 0 && c < size - 1 && 'br', (r + 1) % h === 0 && r < size - 1 && 'bb'].filter(Boolean).join(' ');
     const memo = g.notes[i] ? `<span class="memo">${Array.from({ length: size }, (_, x) => g.notes[i] & (2 << x) ? friend(x + 1) : '<i></i>').join('')}</span>` : '';
-    return `<button class="${cl}" data-cell="${i}" aria-label="${r + 1}행 ${c + 1}열 ${k ? FRIENDS[k - 1][0] : '빈칸'}">${k ? friend(k) : memo}${fresh.has(i) ? '<em></em><em></em><em></em><em></em>' : ''}</button>`;
+    return `<button class="${cl}" data-cell="${i}" aria-label="${r + 1}행 ${c + 1}열 ${k ? FRIENDS[k - 1][0] : '빈칸'}">${k ? friend(k) : memo}</button>`;
   }).join('');
   $('[data-act=note]').classList.toggle('on', notes);
   $('[data-act=hint]').textContent = `힌트 ${3 - g.hints}`;
+  if (fresh.size) { burst([...fresh].sort((a, b) => (b === sel) - (a === sel)).map(i => $(`[data-cell="${i}"]`)), 't-tile'); word(fresh.size > size ? '와장창창!' : '와장창!', $('#board')); }
   document.querySelectorAll('[data-num]').forEach(b => { b.disabled = g.cells.filter((k, i) => k === +b.dataset.num && k === g.solution[i]).length === size; });
 }
 function remember() { game.undo.push([game.cells.slice(), game.notes.slice()]); if (game.undo.length > 40) game.undo.shift(); }
@@ -65,5 +67,6 @@ export default {
   id: 'friends', name: '와장창! 그림 친구', desc: '겹치지 않게 놓으면 쿠키가 깨져요', icon: () => friend(1), total: STAGES,
   label: n => `${spec(n).size}×${spec(n).size}`, gold: n => spec(n).gold, thumb: scene,
   create(n) { const { size, puzzle, solution } = make(n); return { n, size, puzzle, solution, cells: puzzle.slice(), notes: puzzle.map(() => 0), hints: 0, misses: 0, undo: [] }; },
-  open: resume, click, leave() { game = null; },
+  open: resume, click,
+  show() { const g = game; if (g.n > 2) return; const { peers } = units(g.size), e = g.cells.map((k, i) => k ? -1 : i).filter(i => i >= 0).map(i => [i, [...peers[i]].filter(j => g.cells[j]).length]).sort((a, b) => b[1] - a[1])[0]?.[0]; return e === undefined ? null : [`[data-cell="${e}"]`, `[data-num="${g.solution[e]}"]`]; }, leave() { game = null; },
 };

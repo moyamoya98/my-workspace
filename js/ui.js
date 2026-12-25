@@ -1,6 +1,7 @@
 // 모든 게임이 함께 쓰는 화면 도구와 저장
 import { load, save, reward, levelOf } from './state.js';
 import { play } from './sound.js';
+import { confetti } from './fx.js';
 import { mochi } from './mochi.js';
 import { advance, award, DAILY_COINS } from './quests.js';
 export const app = document.querySelector('#app'), $ = q => document.querySelector(q);
@@ -33,6 +34,6 @@ export function finish(id, n, st, d, title, wait = 1100) {
   const mark = app.firstElementChild;
   setTimeout(() => {
     if (app.firstElementChild !== mark) return; // 그 사이 다른 화면으로 나갔다
-    app.innerHTML = `<section class="hero win">${ups ? `<p class="up">레벨 ${levelOf(s.xp).level} 달성!</p>` : ''}<h1>${title}</h1><div class="photo">${g.thumb(n)}</div><p class="stars" aria-label="별 ${st}개">${starText(st)}</p><p><b>경험치 +${xp} · 코인 +${coins}</b></p>${news.map(x => `<p class="news">${x}</p>`).join('')}${n < g.total ? `<button class="main" data-game="${id}" data-stage="${n + 1}">다음 스테이지</button>` : g.live ? '' : '<p>모든 스테이지를 깼어요!</p>'}${g.live ? `<button data-game="${id}" data-stage="${n}">${g.party ? '다시 하기' : '다시 달리기'}</button>` : ''}<button data-go="home">처음 화면</button></section>`;
+    confetti(); app.innerHTML = `<section class="hero win">${ups ? `<p class="up">레벨 ${levelOf(s.xp).level} 달성!</p>` : ''}<h1>${title}</h1><div class="photo">${g.thumb(n)}</div><p class="stars" aria-label="별 ${st}개">${[1, 2, 3].map(i => `<i class="${i <= st ? 'won' : ''}">${i <= st ? '★' : '☆'}</i>`).join('')}</p><p><b>경험치 +${xp} · 코인 +${coins}</b></p>${news.map(x => `<p class="news">${x}</p>`).join('')}${n < g.total ? `<button class="main" data-game="${id}" data-stage="${n + 1}">다음 스테이지</button>` : g.live ? '' : '<p>모든 스테이지를 깼어요!</p>'}${g.live ? `<button data-game="${id}" data-stage="${n}">${g.party ? '다시 하기' : '다시 달리기'}</button>` : ''}<button data-go="home">처음 화면</button></section>`;
   }, wait);
 }
