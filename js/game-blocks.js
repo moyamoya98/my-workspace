@@ -1,11 +1,9 @@
 // 톡톡 쿠키 블록 화면: 조각을 끌어 놓거나, 조각을 누른 뒤 칸을 누른다
 import { N, SHAPES, BLOCK_STAGES, blockSpec, makeBlocks, fits, place, deal, stuck, left } from './blocks.js';
-import { mochi } from './mochi.js';
 import { friend, gather } from './art.js';
 import { play } from './sound.js';
-import { app, $, s, persist, saved, top, buddy, deeper, finish } from './ui.js';
+import { app, $, s, persist, saved, top, buddy, deeper, finish, say } from './ui.js';
 let g = null, sel = -1, drag = null, skipClick = false;
-const say = (mood, t) => { $('#face').innerHTML = mochi(mood, 84, s.wear); $('#say').textContent = t; };
 const pieceSvg = ([shape, color], unit) => { const c = SHAPES[shape], w = Math.max(...c.map(x => x[1])) + 1, h = Math.max(...c.map(x => x[0])) + 1; return `<span class="piece" style="width:${w * unit}px;height:${h * unit}px">${c.map(([y, x]) => `<i class="c${color}" style="left:${x * unit}px;top:${y * unit}px;width:${unit}px;height:${unit}px"></i>`).join('')}</span>`; };
 function open() {
   g = saved('blocks'); sel = -1; drag = null; deeper();

@@ -39,9 +39,9 @@ try {
   await p.click('.main'); assert.equal((await read()).current.n, 2);
   await p.goBack(); await p.waitForSelector('.panel');
   // 큰 판과 상점: 199번까지 깬 저장으로 확인
-  await p.evaluate(() => { const s = JSON.parse(localStorage['mochi-save']); s.current = null; s.coins = 500; for (let n = 1; n < 200; n++) s.stars[n] = 3; localStorage['mochi-save'] = JSON.stringify(s); Storage.prototype.setItem = () => {}; });
-  await p.reload(); await p.click('[data-go=shop]'); await p.click('[data-hat=wizard]'); assert.equal((await read()).coins, 150); await shot('shop');
-  await p.click('[data-hat=crown]'); assert.equal((await read()).coins, 150);
+  await p.evaluate(() => { const s = JSON.parse(localStorage['mochi-save']); s.current = null; s.coins = 500; s.badges = ['clear0','clear1','clear2','clear3','clear4','clear5','star0','star1','star2','star3','star4']; for (let n = 1; n < 200; n++) s.stars[n] = 3; localStorage['mochi-save'] = JSON.stringify(s); Storage.prototype.setItem = () => {}; });
+  await p.reload(); await p.click('[data-go=shop]'); const cash = (await read()).coins; await p.click('[data-hat=wizard]'); assert.ok((await read()).coins < cash); assert.equal((await read()).wear, 'wizard'); await shot('shop');
+  { const c = (await read()).coins; assert.ok(c < 600); await p.click('[data-hat=crown]'); assert.equal((await read()).coins, c); }
   await p.goBack(); await p.click('[data-list=friends]'); await shot('album'); await p.goBack(); await p.waitForSelector('.panel'); await shot('home');
   await p.click('[data-play=friends]'); assert.equal((await read()).current.size, 9);
   await fill(26); await p.click('[data-act=note]'); const e = (await read()).current.cells.indexOf(0); await p.click(`[data-cell="${e}"]`);
@@ -82,6 +82,23 @@ try {
   await p.mouse.move(from.x + 40, from.y + 40); await p.mouse.down();
   await p.mouse.move(bd.x + (cell & 7) * u + w2 * u / 2, bd.y + (cell >> 3) * u + h * u + 34, { steps: 5 }); assert.equal(await p.$$eval('.aim', a => a.length), sh.length); await shot('blocks');
   await p.mouse.up(); await p.waitForTimeout(100); assert.equal(await kinds(), before + sh.length); assert.equal(await p.$('.ghost'), null);
+  // 친구 길: 손가락으로 그어 끝까지. 젤리 팡: 봇이 1단계를 끝까지
+  const { makeRoad } = await import('../js/road.js'), M = await import('../js/match.js');
+  await p.goBack(); await p.waitForSelector('.panel');
+  await p.evaluate(() => { const s = JSON.parse(localStorage['mochi-save']); s.saves = {}; s.clear.road = {}; for (let n = 1; n < 121; n++) s.clear.road[n] = 3; Object.getPrototypeOf(localStorage).setItem = window.realSet ?? Storage.prototype.setItem; localStorage['mochi-save'] = JSON.stringify(s); Storage.prototype.setItem = () => {}; });
+  await p.reload(); await p.waitForSelector('.panel'); await p.click('[data-play=road]'); await fits('길');
+  const road = makeRoad(121), rb = await (await p.$('#road')).boundingBox(), at = i => [rb.x + (i % road.size + .5) * rb.width / road.size, rb.y + (Math.floor(i / road.size) + .5) * rb.height / road.size];
+  for (const [k, path] of road.paths.entries()) { await p.mouse.move(...at(path[0])); await p.mouse.down(); for (const i of path.slice(1)) await p.mouse.move(...at(i)); if (k === road.paths.length - 2) { await p.waitForTimeout(700); await shot('road'); } await p.mouse.up(); }
+  await p.waitForSelector('.win'); assert.equal((await read()).clear.road[121], 3); await p.goBack(); await p.waitForSelector('.panel');
+  await p.click('[data-play=match]'); await fits('젤리');
+  for (let k = 0; k < 40; k++) {
+    const c = (await read()).saves.match; if (!c) break;
+    const [a, b] = M.options(c.grid).map(([a, b]) => [a, b, M.crumbs(M.play(c.grid, c.base, a, b, 4).steps[0].base)]).sort((x, y) => x[2] - y[2])[0];
+    if (!c.moves) await p.click(c.extra ? '[data-act=again]' : '[data-act=more]');
+    else { await p.click(`[data-j="${a}"]`); await p.click(`[data-j="${b}"]`); if (k === 2) { await p.waitForTimeout(120); await shot('match'); } await p.waitForFunction(() => !document.querySelector('#match')?.dataset.busy); }
+  }
+  await p.waitForSelector('.win'); assert.ok((await read()).clear.match[1]); await p.goBack(); await p.waitForSelector('.panel'); await p.evaluate(() => scrollTo(0, 0)); await shot('home');
+  await p.click('[data-go=badges]'); await shot('badges');
   assert.equal(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
   assert.deepEqual(errors, []);
   console.log('브라우저 테스트 통과: 오프라인 새로고침, 이어하기, 완료');

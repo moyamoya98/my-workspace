@@ -7,6 +7,10 @@ import { JAR_STAGES, makeJars, solveJars, movable, pour, solved } from '../js/ja
 import { LEVELS } from '../js/push-levels.js';
 import { parse, move, walks, pathTo, solvePush } from '../js/push.js';
 import { BLOCK_STAGES, makeBlocks, place, stuck, left } from '../js/blocks.js';
+import * as M from '../js/match.js';
+import { ROAD_STAGES, makeRoad, finished, beside } from '../js/road.js';
+import { daily, advance, award, BADGES } from '../js/quests.js';
+import { rng } from '../js/puzzle.js';
 import { fresh, levelOf, load, save, reward, need } from '../js/state.js';
 test('300개 스테이지: 해답이 하나이고 찍지 않아도 풀림', () => {
   for (let n = 1; n <= STAGES; n++) {
@@ -72,4 +76,28 @@ test('쿠키 블록: 시작 판과 줄 깨기', () => {
   const g = Array(64).fill(0); for (let i = 0; i < 7; i++) g[i] = 1; g[2] = 25; g[3] = 34;
   const o = place(g, [0, 1], 0, 7);
   assert.equal(o.lines, 1); assert.deepEqual(o.freed, [5]); assert.equal(o.grid[3], 24); assert.equal(o.grid.filter(Boolean).length, 1);
+});
+test('친구 길 200개: 풀이가 있고 판을 모두 덮음', () => {
+  for (let n = 1; n <= ROAD_STAGES; n++) { const r = makeRoad(n); assert.ok(finished(r.paths, r), `길 ${n}`); assert.equal(new Set(r.paths.flat()).size, r.size ** 2); for (const p of r.paths) for (let i = 1; i < p.length; i++) assert.ok(beside(p[i - 1], p[i], r.size)); }
+});
+test('젤리 팡 300개: 시작 판, 연쇄 뒤에도 판이 온전함', () => {
+  for (let n = 1; n <= M.MATCH_STAGES; n++) {
+    const m = M.makeMatch(n); assert.equal(M.matches(m.grid).hit.size, 0); assert.ok(M.options(m.grid).length); assert.equal(M.crumbs(m.base), m.cookies + m.thick);
+    const rnd = rng(n); let { grid, base } = m;
+    for (let k = 0; k < 6; k++) { const [a, b] = M.options(grid)[0], o = M.play(grid, base, a, b, m.kinds, rnd); assert.equal(M.matches(o.grid).hit.size, 0); assert.ok(o.grid.length === 56 && o.grid.every(v => v > 0) && M.options(o.grid).length); assert.ok(M.crumbs(o.base) <= M.crumbs(base)); grid = o.grid; base = o.base; }
+  }
+});
+test('젤리 팡: 넷은 폭죽, 무지개는 같은 친구를 모두', () => {
+  const m = M.makeMatch(1), g = Array.from({ length: 56 }, (_, i) => 1 + (i % 7 + Math.floor(i / 7) * 2) % 5);
+  const f = g.slice(); f[0] = f[1] = f[3] = 6; f[2] = 1; f[9] = 6; const o = M.play(f, m.base, 2, 9, 5, rng(2));
+  assert.equal(o.steps[0].pop.length, 4); assert.ok((o.steps[1]?.grid ?? o.grid).includes(16));
+  const r = g.slice(); r[0] = M.RAINBOW; const k = r[1]; assert.equal(M.play(r, m.base, 0, 1, 5, rng(2)).steps[0].pop.length, r.filter(v => v === k).length + 1);
+});
+test('매일 도전과 업적은 한 번만 보상', () => {
+  const games = { a: { name: 'a' }, b: { name: 'b' }, c: { name: 'c' } }, s = fresh(); s.daily = daily(20261225, games); assert.deepEqual(daily(20261225, games), s.daily);
+  let paid = 0; for (let k = 0; k < 6; k++) for (const id of 'abc') if (advance(s, id, 3)) paid++;
+  assert.equal(paid, 1); assert.equal(s.stamps, 1); assert.equal(s.coins, 80);
+  for (let n = 1; n < 6; n++) s.stars[n] = 3;
+  const c = s.coins, got = award(s); assert.ok(got.some(b => b.id === 'clear0')); assert.equal(s.coins, c + got.reduce((a, b) => a + b.coins, 0)); assert.equal(award(s).length, 0);
+  assert.equal(new Set(BADGES.map(b => b.id)).size, BADGES.length);
 });

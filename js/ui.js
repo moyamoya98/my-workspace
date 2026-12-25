@@ -1,6 +1,8 @@
 // 모든 게임이 함께 쓰는 화면 도구와 저장
 import { load, save, reward, levelOf } from './state.js';
 import { play } from './sound.js';
+import { mochi } from './mochi.js';
+import { advance, award, DAILY_COINS } from './quests.js';
 export const app = document.querySelector('#app'), $ = q => document.querySelector(q);
 export const s = load();
 export const games = {}; // 게임 id → 게임. app.js에서 등록한다
@@ -16,6 +18,7 @@ export function toast(t) {
   document.body.append(e); setTimeout(() => e.remove(), 2600);
 }
 export const top = title => `<header><button data-go="home" aria-label="처음 화면으로">←</button><b>${title}</b><b class="coin">${s.coins} 코인</b></header>`;
+export const say = (mood, text) => { $('#face').innerHTML = mochi(mood, 84, s.wear); $('#say').textContent = text; };
 export const buddy = '<div class="buddy"><span id="face"></span><p id="say" role="status"></p></div>';
 // 안드로이드 뒤로 가기 버튼이 앱을 닫지 않고 처음 화면으로 가게 한다
 export const deeper = () => { if (!history.state?.in) history.pushState({ in: 1 }, ''); scrollTo(0, 0); };
@@ -24,10 +27,12 @@ export function finish(id, n, st, d, title) {
   const stars = starsOf(id), again = !!stars[n], g = games[id];
   const xp = again ? Math.round(d.xp * .3) : d.xp, coins = (again ? Math.round(d.coins * .3) : d.coins) + (st === 3 && !again ? 5 : 0);
   const ups = reward(s, xp, coins);
-  stars[n] = Math.max(stars[n] || 0, st); setSaved(id, null); persist(); play('win');
+  stars[n] = Math.max(stars[n] || 0, st); setSaved(id, null);
+  const day = advance(s, id, st), got = award(s); persist(); play('win');
+  const news = [...(day ? [`오늘의 모험 완료! 도장 1개 · 코인 +${DAILY_COINS}`] : []), ...got.map(b => `업적 "${b.name}" · 코인 +${b.coins}`)];
   const mark = app.firstElementChild;
   setTimeout(() => {
     if (app.firstElementChild !== mark) return; // 그 사이 다른 화면으로 나갔다
-    app.innerHTML = `<section class="hero win">${ups ? `<p class="up">레벨 ${levelOf(s.xp).level} 달성!</p>` : ''}<h1>${title}</h1><div class="photo">${g.thumb(n)}</div><p class="stars" aria-label="별 ${st}개">${starText(st)}</p><p><b>경험치 +${xp} · 코인 +${coins}</b></p>${n < g.total ? `<button class="main" data-game="${id}" data-stage="${n + 1}">다음 스테이지</button>` : '<p>모든 스테이지를 깼어요!</p>'}<button data-go="home">처음 화면</button></section>`;
+    app.innerHTML = `<section class="hero win">${ups ? `<p class="up">레벨 ${levelOf(s.xp).level} 달성!</p>` : ''}<h1>${title}</h1><div class="photo">${g.thumb(n)}</div><p class="stars" aria-label="별 ${st}개">${starText(st)}</p><p><b>경험치 +${xp} · 코인 +${coins}</b></p>${news.map(x => `<p class="news">${x}</p>`).join('')}${n < g.total ? `<button class="main" data-game="${id}" data-stage="${n + 1}">다음 스테이지</button>` : '<p>모든 스테이지를 깼어요!</p>'}<button data-go="home">처음 화면</button></section>`;
   }, 1100);
 }

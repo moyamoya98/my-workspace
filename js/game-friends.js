@@ -1,9 +1,8 @@
 // 와장창! 그림 친구
 import { STAGES, SHAPES, spec, make, units, broken, starsFor } from './puzzle.js';
-import { mochi } from './mochi.js';
 import { FRIENDS, friend, scene } from './art.js';
 import { play } from './sound.js';
-import { app, $, s, persist, top, buddy, deeper, finish } from './ui.js';
+import { app, $, s, persist, top, buddy, deeper, finish, say } from './ui.js';
 let game = null, sel = -1, notes = false;
 function resume() {
   game = s.current; sel = -1; notes = false; deeper();
@@ -14,7 +13,6 @@ function resume() {
 <div class="tools"><button data-act="undo">되돌리기</button><button data-act="erase">지우기</button><button data-act="note">메모</button><button data-act="hint"></button></div>`;
   say('think', n === 1 ? '빈 쿠키를 누르고 친구를 골라 주세요!' : '줄을 완성해서 쿠키를 깨 봐요!'); draw();
 }
-function say(mood, text) { $('#face').innerHTML = mochi(mood, 84, s.wear); $('#say').textContent = text; }
 function draw(fresh = new Set()) {
   const g = game, { size } = g, [w, h] = SHAPES[size], v = g.cells[sel], out = broken(g.cells, g.solution, size), near = new Set(sel < 0 ? [] : units(size).peers[sel]);
   $('#board').innerHTML = g.cells.map((k, i) => {

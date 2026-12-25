@@ -8,8 +8,11 @@ import ice from './game-ice.js';
 import jars from './game-jars.js';
 import blocks from './game-blocks.js';
 import push from './game-push.js';
+import match from './game-match.js';
+import road from './game-road.js';
+import { BADGES, award, daily, dayKey, taskText, DAILY_COINS } from './quests.js';
 
-for (const g of [friends, ice, jars, blocks, push]) games[g.id] = g;
+for (const g of [match, friends, blocks, road, jars, push, ice]) games[g.id] = g;
 const PAGE = 12;
 let active = null, atHome = false, stale = false;
 sound.mute = s.mute;
@@ -21,12 +24,15 @@ addEventListener('popstate', () => { persist(); home(); });
 
 function home() {
   leave(); atHome = true; refresh();
-  const l = levelOf(s.xp);
+  if (s.daily?.date !== dayKey()) { s.daily = daily(dayKey(), games); persist(); }
+  const got = award(s); if (got.length) { persist(); toast(`업적 ${got.length}개를 이뤘어요!`); }
+  const l = levelOf(s.xp), d = s.daily;
   app.innerHTML = `<header><b>Lv.${l.level}</b><div class="bar"><i style="width:${l.into / l.need * 100}%"></i></div><span>${l.into}/${l.need}</span><b class="coin">${s.coins} 코인</b></header>
-<section class="hero">${mochi('happy', 140, s.wear)}<h1>모찌의 구름섬 여행</h1></section>
+<section class="hero">${mochi('happy', 120, s.wear)}<h1>모찌의 구름섬 여행</h1></section>
+<section class="today"><h2>오늘의 모험 <small>도장 ${s.stamps}개</small></h2>${d.tasks.map(t => `<p class="${t.have >= t.goal ? 'done' : ''}"><span>${taskText(t, games)}</span><b>${t.have >= t.goal ? '완료' : `${t.have}/${t.goal}`}</b></p>`).join('')}<small>${d.paid ? '오늘 도장을 받았어요. 내일 또 만나요!' : `셋 다 하면 도장과 ${DAILY_COINS} 코인`}</small></section>
 ${Object.values(games).map(g => { const c = saved(g.id), total = Object.values(starsOf(g.id)).reduce((a, b) => a + b, 0), n = c?.n ?? next(g.id);
     return `<section class="panel ${g.id}"><span class="icon">${g.icon()}</span><div><h2>${g.name}</h2><p>${g.desc}</p></div><button data-list="${g.id}" aria-label="${g.name} 스테이지 목록">목록<small>★${total}</small></button><button class="main" data-play="${g.id}" aria-label="${g.name} ${n}단계 ${c ? '이어하기' : '시작'}">${n}<small>${c ? '이어하기' : '시작'}</small></button></section>`; }).join('')}
-<div class="cards"><button class="card" data-go="shop"><b>모찌 옷장</b><small>의상 ${s.owned.length}/${Object.keys(HATS).length}</small></button><button class="card" data-go="mute"><b>소리 ${s.mute ? '꺼짐' : '켜짐'}</b><small>눌러서 바꾸기</small></button></div>`;
+<div class="cards"><button class="card" data-go="shop"><b>모찌 옷장</b><small>의상 ${s.owned.length}/${Object.keys(HATS).length}</small></button><button class="card" data-go="badges"><b>업적</b><small>${s.badges.length}/${BADGES.length}</small></button><button class="card" data-go="mute"><b>소리 ${s.mute ? '꺼짐' : '켜짐'}</b><small>눌러서 바꾸기</small></button></div>`;
 }
 function list(id, p = Math.floor((next(id) - 1) / PAGE)) {
   leave(); deeper();
@@ -35,6 +41,10 @@ function list(id, p = Math.floor((next(id) - 1) / PAGE)) {
     const st = stars[n], lock = n > open;
     return `<button data-game="${id}" data-stage="${n}" class="${g.gold(n) ? 'gold' : ''}" ${lock ? 'disabled' : ''} aria-label="스테이지 ${n}${lock ? ' 잠김' : ''}">${st ? g.thumb(n) : `<span class="hidden">${lock ? '잠김' : '도전!'}</span>`}<b>${n}</b><small>${st ? starText(st) : g.label(n)}</small></button>`;
   }).join('')}</div><div class="pager"><button data-list="${id}" data-page="${p - 1}" ${p ? '' : 'disabled'}>이전</button><span>${p + 1}/${Math.ceil(g.total / PAGE)}</span><button data-list="${id}" data-page="${p + 1}" ${(p + 1) * PAGE < g.total ? '' : 'disabled'}>다음</button></div>`;
+}
+function badges() {
+  leave(); deeper();
+  app.innerHTML = `${top('업적')}<div class="badges">${BADGES.map(b => { const own = s.badges.includes(b.id), have = Math.min(b.goal, b.have(s)); return `<section class="${own ? 'own' : ''}"><b>${b.name}</b><small>${own ? '달성!' : `${b.coins} 코인`}</small><span>${b.text}</span><div class="bar"><i style="width:${(own ? 1 : have / b.goal) * 100}%"></i></div></section>`; }).join('')}</div>`;
 }
 function shop() {
   leave(); deeper();
@@ -54,7 +64,7 @@ function wear(k) {
   if (!s.owned.includes(k)) {
     if (s.coins < price) return toast(`코인이 ${price - s.coins}개 더 필요해요`);
     if (!confirm(`${name}, ${price} 코인으로 살까요?`)) return;
-    s.coins -= price; s.owned.push(k); s.wear = k; play('buy');
+    s.coins -= price; s.owned.push(k); s.wear = k; play('buy'); award(s);
   } else { s.wear = s.wear === k ? '' : k; play('tap'); }
   persist(); const y = scrollY; shop(); scrollTo(0, y);
 }
@@ -63,6 +73,7 @@ document.addEventListener('click', e => {
   const d = e.target.closest('button')?.dataset; if (!d) return;
   if (d.go === 'home') { persist(); if (history.state?.in) history.back(); else home(); }
   else if (d.go === 'shop') shop();
+  else if (d.go === 'badges') badges();
   else if (d.go === 'mute') { s.mute = sound.mute = !s.mute; persist(); play('tap'); home(); }
   else if (d.play) start(d.play, saved(d.play)?.n ?? next(d.play));
   else if (d.list) list(d.list, d.page === undefined ? undefined : +d.page);

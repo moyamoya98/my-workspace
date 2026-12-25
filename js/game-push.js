@@ -4,9 +4,8 @@ import { parse, move, walks, pathTo, solvePush } from './push.js';
 import { mochi } from './mochi.js';
 import { friend, gather } from './art.js';
 import { play } from './sound.js';
-import { app, $, s, persist, saved, top, buddy, deeper, finish } from './ui.js';
+import { app, $, s, persist, saved, top, buddy, deeper, finish, say } from './ui.js';
 let g = null, b = null, walking = 0, from = null;
-const say = (mood, t) => { $('#face').innerHTML = mochi(mood, 84, s.wear); $('#say').textContent = t; };
 const spec = n => { const gold = n % 10 === 0, m = gold ? 2 : 1, par = LEVELS[n - 1][1]; return { gold, par, xp: (15 + par * 4) * m, coins: (6 + par) * m }; };
 const who = i => (i * 7 + g.n) % 9 + 1; // 목표 자리마다 정해진 친구
 function open() {

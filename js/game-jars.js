@@ -1,11 +1,9 @@
 // 유리병 팡팡 화면
 import { JAR_STAGES, CAP, jarSpec, makeJars, movable, pour, full, solved } from './jars.js';
-import { mochi } from './mochi.js';
 import { FRIENDS, friend, gather } from './art.js';
 import { play } from './sound.js';
-import { app, $, s, persist, saved, top, buddy, deeper, finish } from './ui.js';
+import { app, $, s, persist, saved, top, buddy, deeper, finish, say } from './ui.js';
 let g = null, sel = -1;
-const say = (mood, t) => { $('#face').innerHTML = mochi(mood, 84, s.wear); $('#say').textContent = t; };
 const START = '같은 친구 넷을 한 병에 모아요!';
 function open() {
   g = saved('jars'); sel = -1; deeper();

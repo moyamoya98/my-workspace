@@ -1,11 +1,9 @@
 // 얼음 깨기 화면
 import { ICE_STAGES, iceSpec, makeIce, sprite, clue, lines } from './ice.js';
 import { starsFor } from './puzzle.js';
-import { mochi } from './mochi.js';
 import { play } from './sound.js';
-import { app, $, s, persist, saved, top, buddy, deeper, finish } from './ui.js';
+import { app, $, s, persist, saved, top, buddy, deeper, finish, say } from './ui.js';
 let g = null, m = null, flag = false; // marks: 0 얼음, 1 깨짐, 2 표시, 3 빈 눈
-const say = (mood, t) => { $('#face').innerHTML = mochi(mood, 84, s.wear); $('#say').textContent = t; };
 function open() {
   g = saved('ice'); m = makeIce(g.n); flag = false; deeper();
   app.innerHTML = `${top(`얼음 ${g.n}${m.gold ? ' · 황금' : ''}`)}${buddy}<div id="ice" style="--n:${m.size}"></div>
