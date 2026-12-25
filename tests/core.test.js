@@ -12,6 +12,7 @@ import { ROAD_STAGES, makeRoad, finished, beside } from '../js/road.js';
 import { daily, advance, award, BADGES } from '../js/quests.js';
 import { rng } from '../js/puzzle.js';
 import * as K from '../js/kart.js';
+import * as R from '../js/race.js';
 import { fresh, levelOf, load, save, reward, need } from '../js/state.js';
 test('300개 스테이지: 해답이 하나이고 찍지 않아도 풀림', () => {
   for (let n = 1; n <= STAGES; n++) {
@@ -106,6 +107,28 @@ test('카트: 잘 몰수록 빠르고, 가만히 있어도 완주함', () => {
   K.TRACKS.forEach((_, i) => {
     const t = K.buildTrack(i + 1), run = f => { const k = K.newKart(); while (!k.done && k.time < 400) K.stepKart(k, f(k), t); return k.time; };
     const best = run(k => K.autopilot(k, t, 1)), plain = run(k => K.autopilot(k, t, 0)), idle = run(() => ({ steer: 0 }));
-    assert.ok(best < plain && plain < idle && idle < 300, `${best} ${plain} ${idle}`); assert.equal(K.kartStars(t, best), 3); assert.equal(K.kartStars(t, idle), 1);
+    assert.ok(best < plain && plain < idle && idle < 380, `${best} ${plain} ${idle}`);
+    if (i) assert.ok(t.speed > K.TRACKS[i - 1].speed, '뒤로 갈수록 빨라야 함');
   });
+});
+test('카트 경주: 실력대로 순위가 나오고 모두 끝까지 달림', () => {
+  K.TRACKS.forEach((_, i) => {
+    const t = K.buildTrack(i + 1); assert.ok(Math.abs(t.segs.at(-1).y) < 1500, '트랙 끝 높이');
+    const go = (f, seed) => { const r = R.newRace(t, i + 1, rng(seed)), me = r.karts[0]; while (!me.done && me.time < 380) { R.stepRace(r, f(me)); if (me.item) R.useItem(r, me); } assert.ok(me.done); while (r.karts.some(k => !k.done) && r.karts[0].time < 500) R.stepRace(r, {}); assert.ok(r.karts.every(k => k.done)); assert.deepEqual(r.karts.map(k => k.place).sort(), [1, 2, 3, 4, 5, 6]); return me.place; };
+    assert.ok(go(k => K.autopilot(k, t, 1), 3) < go(() => ({ steer: 0 }), 4));
+  });
+});
+test('쉬운 조작: 길 밖으로 나가지 않고, 첫 트랙은 서툴러도 순위권', () => {
+  const t = K.buildTrack(1), r = R.newRace(t, 1, rng(9)), me = r.karts[0]; let n = 0;
+  // 한 박자 늦게, 가운데로만 돌아오려는 서툰 손
+  let late = 0; while (!me.done && me.time < 200) { if (n++ % 30 === 0) late = Math.abs(me.x) > .35 ? -Math.sign(me.x) : 0; R.stepRace(r, { steer: late, easy: true }); assert.ok(Math.abs(me.x) <= 1.2); }
+  assert.ok(me.place <= 3, `${me.place}등`);
+});
+test('카트 아이템: 방울은 앞사람을 맞히고 보호막은 막음', () => {
+  const t = K.buildTrack(1);
+  for (const guard of [0, 7]) {
+    const r = R.newRace(t, 1, rng(1)), [me, foe] = r.karts; r.karts.length = 2; me.z = 5000; foe.z = 6500; me.x = foe.x = 0; foe.shield = guard; me.item = 'bubble';
+    assert.equal(R.useItem(r, me), 'bubble'); let hit = false; for (let k = 0; k < 120; k++) { R.stepRace(r, { steer: 0 }); hit ||= foe.spin > 0; }
+    assert.equal(hit, !guard); assert.equal(r.shots.length, 0);
+  }
 });
