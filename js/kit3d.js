@@ -87,7 +87,9 @@ export function stage(canvas, mood, old) {
   const m = MOOD[mood], r = old ?? new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap; r.toneMapping = T.NeutralToneMapping; r.toneMappingExposure = .86;
   const scene = new T.Scene(), dome = sky(m), cam = new T.PerspectiveCamera(42, 1, .1, 800); scene.add(dome); scene.fog = new T.Fog(m.fog, 34, 150);
-  const pm = new T.PMREMGenerator(r), es = new T.Scene(); es.add(sky({ ...m, stars: 0 })); const env = pm.fromScene(es, .04, 1, 1000); scene.environment = env.texture; scene.environmentIntensity = .42; pm.dispose();
+  const pm = new T.PMREMGenerator(r), es = new T.Scene(); es.add(sky({ ...m, stars: 0 })); let env = pm.fromScene(es, .04, 1, 1000); scene.environment = env.texture; scene.environmentIntensity = .42; pm.dispose();
+  // 다른 앱에 다녀와 그래픽이 끊겼다 돌아오면 빛을 다시 만든다
+  canvas.addEventListener('webglcontextrestored', () => { const p = new T.PMREMGenerator(r); env = p.fromScene(es, .04, 1, 1000); scene.environment = env.texture; p.dispose(); sun.shadow.map?.dispose(); sun.shadow.map = null; });
   const hemi = new T.HemisphereLight(m.sky, m.ground, .95), sun = new T.DirectionalLight(m.sun, m.power); scene.add(hemi, sun, sun.target);
   sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -17, right: 17, top: 19, bottom: -17, near: 1, far: 90 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .09; sun.shadow.radius = 4;
   const st = { r, scene, cam, sun, hemi, dome, m, scale: Math.min(devicePixelRatio || 1, 2), slow: 0, frames: 0, wide: 1,
@@ -96,7 +98,8 @@ export function stage(canvas, mood, old) {
     // 폰이 버거워하면 화질을 조금씩 낮춘다
     pace(dt) { if (++st.frames < 40) return; st.slow = st.slow * .95 + dt * .05; if (st.slow > .027 && st.scale > .8) { st.scale = Math.max(.8, st.scale - .25); st.slow = 0; st.frames = 0; st.size(); } else if (st.slow > .034 && sun.castShadow && st.scale <= .8) { sun.castShadow = false; st.slow = 0; st.frames = 0; } },
     draw() { r.render(scene, cam); },
-    dispose() { scene.traverse(o => { o.geometry?.dispose(); for (const q of [o.material].flat()) if (q) { q.map?.dispose(); q.dispose(); } }); env.dispose(); r.dispose(); r.forceContextLoss(); } };
+    dispose() { // 모든 무대가 함께 쓰는 빛 표(dfgLUT)도 놓아 줘야 닫은 화면이 메모리에 남지 않는다
+      scene.traverse(o => { o.geometry?.dispose(); for (const q of [o.material].flat()) if (q) { r.properties.get(q).uniforms?.dfgLUT?.value?.dispose(); q.map?.dispose(); q.dispose(); } }); env.dispose(); r.dispose(); r.forceContextLoss(); canvas.remove(); } };
   st.size(); return st;
 }
 

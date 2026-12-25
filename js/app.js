@@ -1,7 +1,7 @@
 import { mochi, HATS } from './mochi.js';
 import { preload } from './art.js';
-import { sound, play, music, wake } from './sound.js';
-import { app, s, games, starsOf, saved, setSaved, next, persist, starText, toast, top, deeper } from './ui.js';
+import { sound, play, music, wake, rest } from './sound.js';
+import { app, s, games, starsOf, saved, setSaved, next, persist, starText, toast, top, deeper, sure } from './ui.js';
 import friends from './game-friends.js';
 import ice from './game-ice.js';
 import jars from './game-jars.js';
@@ -13,6 +13,7 @@ import { kart, cup, time, garage, upgrade } from './game-kart.js';
 import story from './game-story.js';
 import { cut, door, intro, poke, stop } from './home.js';
 import { party, partyIsle } from './game-party.js';
+import { levelOf, pack, unpack } from './state.js';
 import { BADGES, award, daily, dayKey, taskText, DAILY_COINS } from './quests.js';
 
 for (const g of [kart, cup, time, match, friends, blocks, road, jars, push, ice, ...party]) games[g.id] = g;
@@ -41,7 +42,12 @@ function today() {
   leave(); deeper(); const d = s.daily;
   app.innerHTML = `${top('오늘의 모험')}<section class="today"><h2>오늘 할 일 <small>도장 ${s.stamps}개</small></h2>${d.tasks.map(t => `<p class="${t.have >= t.goal ? 'done' : ''}"><span>${taskText(t, games)}</span><b>${t.have >= t.goal ? '완료' : `${t.have}/${t.goal}`}</b></p>`).join('')}<small>${d.paid ? '오늘 도장을 받았어요. 내일 또 만나요!' : `셋 다 하면 도장과 ${DAILY_COINS} 코인`}</small></section>${d.tasks.filter(t => t.game && games[t.game] && t.have < t.goal).map(t => panel(games[t.game])).join('')}`;
 }
-function more() { leave(); deeper(); app.innerHTML = `${top('설정')}<div class="cards"><button class="card" data-go="mute"><b>소리 ${s.mute ? '꺼짐' : '켜짐'}</b><small>눌러서 바꾸기</small></button><button class="card" data-go="flat"><b>3D 대문 ${s.flat ? '꺼짐' : '켜짐'}</b><small>끄면 배터리를 아껴요</small></button><button class="card" data-go="intro"><b>인트로 다시 보기</b><small>별나무 이야기</small></button></div>`; }
+function more() { leave(); deeper(); app.innerHTML = `${top('설정')}<div class="cards"><button class="card" data-go="mute"><b>소리 ${s.mute ? '꺼짐' : '켜짐'}</b><small>눌러서 바꾸기</small></button><button class="card" data-go="flat"><b>3D 대문 ${s.flat ? '꺼짐' : '켜짐'}</b><small>끄면 배터리를 아껴요</small></button><button class="card" data-go="intro"><b>인트로 다시 보기</b><small>별나무 이야기</small></button><button class="card" data-go="pack"><b>저장 내보내기</b><small>새 폰으로 옮길 때</small></button><button class="card" data-go="unpack"><b>저장 불러오기</b><small>내보낸 파일 고르기</small></button></div>`; }
+function carry() { persist(); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([pack(s)], { type: 'application/json' })); a.download = `mochi-${dayKey()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); toast('저장 파일을 내려받았어요'); }
+function bring() {
+  const f = document.createElement('input'); f.type = 'file'; f.accept = '.json,application/json';
+  f.onchange = async () => { const got = unpack(await f.files[0]?.text()); if (!got) return toast('모찌 저장 파일이 아니에요'); if (!await sure(`레벨 ${levelOf(got.xp).level}, ${got.coins} 코인 저장으로 바꿀까요? 지금 기록은 사라져요.`, '바꿀래요', '아니요')) return; Object.assign(s, got); persist(); location.reload(); }; f.click();
+}
 const film = () => { leave(); deeper(); intro(() => { if (history.state?.in) history.back(); else home(); }); };
 function list(id, p = Math.floor((next(id) - 1) / PAGE)) {
   leave(); deeper();
@@ -62,23 +68,24 @@ function shop() {
     return `<button class="card item ${s.wear === k ? 'on' : ''}" data-hat="${k}">${mochi('happy', 96, k)}<b>${name}</b><small>${s.wear === k ? '입는 중 (눌러서 벗기)' : own ? '입기' : `${price} 코인`}</small></button>`;
   }).join('')}</div>`;
 }
-function start(id, n) {
+async function start(id, n) {
   if (games[id].live) { leave(); active = games[id]; return active.open(n); } // 카트처럼 이어하기가 없는 게임
   const c = saved(id);
-  if (c && c.n !== n && !confirm(`진행 중인 스테이지 ${c.n}을 그만두고 시작할까요?`)) return;
+  if (c && c.n !== n && !await sure(`${c.n}단계를 하던 중이에요. 그만두고 ${n}단계를 할까요?`, '새로 할래요', '아니요')) return;
   if (c?.n !== n) { setSaved(id, games[id].create(n)); persist(); }
   leave(); active = games[id]; active.open(); music('puzzle'); hand(active.show?.());
 }
-function wear(k) {
+async function wear(k) {
   const [name, price] = HATS[k];
   if (!s.owned.includes(k)) {
     if (s.coins < price) return toast(`코인이 ${price - s.coins}개 더 필요해요`);
-    if (!confirm(`${name}, ${price} 코인으로 살까요?`)) return;
+    if (!await sure(`${name}, ${price} 코인으로 살까요?`, '살래요', '다음에', 'happy')) return;
     s.coins -= price; s.owned.push(k); s.wear = k; play('buy'); award(s);
   } else { s.wear = s.wear === k ? '' : k; play('tap'); }
   persist(); const y = scrollY; shop(); scrollTo(0, y);
 }
-document.addEventListener('visibilitychange', () => { if (document.hidden) persist(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) persist(); rest(document.hidden); });
+addEventListener('pagehide', persist);
 document.addEventListener('click', e => {
   const d = e.target.closest('button')?.dataset; if (!d) return;
   if (d.go === 'home') { persist(); if (history.state?.in) history.back(); else home(); }
@@ -96,6 +103,8 @@ document.addEventListener('click', e => {
   else if (d.go === 'intro') film();
   else if (d.go === 'skip') cut();
   else if (d.go === 'flat') { s.flat = !s.flat; persist(); play('tap'); more(); }
+  else if (d.go === 'pack') carry();
+  else if (d.go === 'unpack') bring();
   else if (d.go === 'mute') { s.mute = sound.mute = !s.mute; persist(); play('tap'); more(); }
   else if (d.play) start(d.play, saved(d.play)?.n ?? next(d.play));
   else if (d.list) list(d.list, d.page === undefined ? undefined : +d.page);

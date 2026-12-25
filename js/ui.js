@@ -1,11 +1,11 @@
 // 모든 게임이 함께 쓰는 화면 도구와 저장
-import { load, save, reward, levelOf } from './state.js';
+import { load, save, spare, reward, levelOf } from './state.js';
 import { play } from './sound.js';
 import { confetti } from './fx.js';
 import { mochi } from './mochi.js';
 import { advance, award, DAILY_COINS } from './quests.js';
 export const app = document.querySelector('#app'), $ = q => document.querySelector(q);
-export const s = load();
+export const s = load(); spare();
 export const games = {}; // 게임 id → 게임. app.js에서 등록한다
 export const starsOf = id => id === 'friends' ? s.stars : (s.clear[id] ??= {});
 export const saved = id => id === 'friends' ? s.current : s.saves[id];
@@ -17,6 +17,13 @@ export function toast(t) {
   $('.toast')?.remove();
   const e = document.createElement('div'); e.className = 'toast'; e.setAttribute('role', 'status'); e.textContent = t;
   document.body.append(e); setTimeout(() => e.remove(), 2600);
+}
+// 되돌릴 수 없는 일은 모찌가 한 번 더 묻는다
+export const asking = () => $('.asking');
+export function sure(text, yes, no, mood = 'think') {
+  asking()?.remove(); const e = document.createElement('div'), from = document.activeElement; e.className = 'asking'; e.setAttribute('role', 'dialog'); e.setAttribute('aria-modal', 'true'); e.setAttribute('aria-label', text);
+  e.innerHTML = `<section>${mochi(mood, 110, s.wear)}<p>${text}</p><div><button data-say="no">${no}</button><button class="main" data-say="yes">${yes}</button></div></section>`; document.body.append(e); e.querySelector('.main').focus(); play('tap');
+  return new Promise(ok => { const end = v => { e.remove(); removeEventListener('popstate', bye); from?.focus?.(); ok(v); }, bye = () => end(false); addEventListener('popstate', bye); e.addEventListener('keydown', k => { if (k.key === 'Escape') end(false); }); e.addEventListener('click', c => { c.stopPropagation(); const say = c.target.closest('button')?.dataset.say; if (say || c.target === e) end(say === 'yes'); }); });
 }
 export const top = title => `<header><button data-go="home" aria-label="처음 화면으로">←</button><b>${title}</b><b class="coin">${s.coins} 코인</b></header>`;
 export const say = (mood, text) => { $('#face').innerHTML = mochi(mood, 84, s.wear); $('#say').textContent = text; };

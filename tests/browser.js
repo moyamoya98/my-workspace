@@ -34,7 +34,7 @@ try {
   await p.goBack(); await p.waitForSelector('.door');
   // 큰 판과 상점: 199번까지 깬 저장으로 확인
   await p.evaluate(() => { const s = JSON.parse(localStorage['mochi-save']); s.current = null; s.coins = 500; s.badges = ['clear0','clear1','clear2','clear3','clear4','clear5','star0','star1','star2','star3','star4']; for (let n = 1; n < 200; n++) s.stars[n] = 3; localStorage['mochi-save'] = JSON.stringify(s); Storage.prototype.setItem = () => {}; });
-  await p.reload(); await p.click('[data-go=shop]'); const cash = (await read()).coins; await p.click('[data-hat=wizard]'); assert.ok((await read()).coins < cash); assert.equal((await read()).wear, 'wizard'); await shot('shop');
+  await p.reload(); await p.click('[data-go=shop]'); const cash = (await read()).coins; await p.click('[data-hat=wizard]'); await p.waitForSelector('.asking'); await shot('ask'); await p.click('[data-say=no]'); assert.equal((await read()).coins, cash); await p.click('[data-hat=wizard]'); await p.click('[data-say=yes]'); await p.waitForSelector('.asking', { state: 'detached' }); assert.ok((await read()).coins < cash); assert.equal((await read()).wear, 'wizard'); await shot('shop');
   { const c = (await read()).coins; assert.ok(c < 600); await p.click('[data-hat=crown]'); assert.equal((await read()).coins, c); }
   await p.goBack(); await go('friends', 'list'); await shot('album'); await p.goBack(); await p.waitForSelector('.door'); await shot('home');
   await go('friends'); assert.equal((await read()).current.size, 9);

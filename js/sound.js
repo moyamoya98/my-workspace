@@ -52,6 +52,8 @@ export function music(name = '') {
   timer = setInterval(() => { if (ctx.state !== 'running' || document.hidden) { at = 0; return; } if (at < ctx.currentTime) at = ctx.currentTime + .06;
     while (at < ctx.currentTime + .35) { const i = beat % 32, c = q.chords[Math.floor(i / 8)]; if (i % 8 === 0) c.forEach(n => note(q.key + n - 12, at, len * 8.5, .035, 'sine')); if (i % 4 === 0) note(q.key + c[0] - 24, at, len * 3.5, .1, 'triangle'); if (i % 2) note(q.key + c[(i >> 1) % 4], at, len * 2, .022, 'triangle'); const m = q.tune[i]; if (m && (beat % 128 < 96 || i % 3)) { note(q.key + m + 12, at, len * 4, .06, 'triangle'); note(q.key + m + 24, at, len * 2, .018, 'sine'); } at += len; beat++; } }, 90);
 }
+// 화면이 꺼지면 소리 장치도 쉬게 해 배터리를 아낀다
+export const rest = hidden => { if (hidden) ctx?.suspend(); else if (!sound.mute) ctx?.resume(); };
 export const wake = () => { if (ctx?.state === 'suspended' && !sound.mute) ctx.resume(); };
 export function play(name, k = 0) {
   if (sound.mute) return;

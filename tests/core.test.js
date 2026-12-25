@@ -15,7 +15,7 @@ import * as K from '../js/kart.js';
 import * as R from '../js/race.js';
 import * as P from '../js/mini.js';
 import * as Q from '../js/rpg.js';
-import { fresh, levelOf, load, save, reward, need } from '../js/state.js';
+import { fresh, levelOf, load, save, reward, need, spare, pack, unpack } from '../js/state.js';
 test('300개 스테이지: 해답이 하나이고 찍지 않아도 풀림', () => {
   for (let n = 1; n <= STAGES; n++) {
     const g = make(n), r = solve(g.puzzle, g.size);
@@ -39,6 +39,12 @@ test('레벨과 저장', () => {
   const m = {}, store = { getItem: k => m[k] ?? null, setItem: (k, v) => { m[k] = v; } }, s = fresh();
   assert.equal(reward(s, 60, 5), 1); save(s, store); assert.deepEqual(load(store), s);
   m['mochi-save'] = '깨짐'; assert.deepEqual(load(store), fresh());
+});
+test('저장이 깨져도 예비 저장으로 이어지고, 파일로 옮길 수 있음', () => {
+  const m = {}, store = { getItem: k => m[k] ?? null, setItem: (k, v) => { m[k] = v; } }, s = { ...fresh(), xp: 5000, coins: 77 };
+  save(s, store); assert.ok(spare(store)); m['mochi-save'] = '{"v":2,"xp":5'; assert.equal(load(store).coins, 77); assert.ok(!spare(store)); assert.equal(load(store).xp, 5000, '깨진 저장이 예비를 덮으면 안 됨');
+  m['mochi-save'] = '{"v":2,"xp":"많이","badges":{},"clear":null,"coins":9}'; const odd = load(store); assert.equal(odd.xp, 0); assert.deepEqual(odd.badges, []); assert.equal(odd.coins, 9); assert.deepEqual(odd.clear, fresh().clear);
+  assert.equal(unpack(pack(s)).coins, 77); for (const bad of ['', 'x', '{}', '[]', '{"app":"mochi"}', undefined]) assert.equal(unpack(bad), null);
 });
 test('오프라인 목록에 모든 파일이 있음', () => {
   const list = [...readFileSync('sw.js', 'utf8').match(/FILES = \[(.*?)\]/s)[1].matchAll(/'([^']+)'/g)].map(m => m[1]);
