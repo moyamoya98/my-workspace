@@ -1,0 +1,67 @@
+// 두 번째 이야기의 기술 효과: 불꽃, 번개, 얼음, 회오리, 달, 떡폭탄, 방패, 변신. 규칙은 power.js
+import { T, clay, mesh, glow, GEO, C } from './kit3d.js';
+import { mochi3d, pal3d, hop, S } from './cast3d.js';
+import { flavor } from './cast2.js';
+import { POWERS } from './power.js';
+const TAU = Math.PI * 2, UP = new T.Vector3(0, 1, 0), flat = (color, o = {}) => new T.MeshBasicMaterial({ color, transparent: true, depthWrite: false, side: T.DoubleSide, ...o });
+// 아래는 노랗고 끝은 빨간 불꽃 한 송이
+function flame() { const g = S(.5, 12, 10), p = g.attributes.position, c = new Float32Array(p.count * 3), a = C('#fff2a0'), b = C('#ff8a1f'), d = C('#f0352e'), q = new T.Color(); for (let i = 0; i < p.count; i++) { const y = p.getY(i) * 2, k = y > 0 ? (1 - y) ** .7 : 1; p.setXYZ(i, p.getX(i) * k + (y > 0 ? y * y * .12 : 0), (y > 0 ? y * 1.15 : y * .42) + .4, p.getZ(i) * k); const u = (y + .6) / 1.6; q.copy(u < .4 ? a : b).lerp(u < .4 ? b : d, u < .4 ? Math.max(0, u / .4) : (u - .4) / .6); c.set([q.r, q.g, q.b], i * 3); } g.setAttribute('color', new T.Float32BufferAttribute(c, 3)); return g; }
+// 위로 갈수록 넓어지는 나선 하나
+const swirl = (off, r) => new T.TubeGeometry(new T.CatmullRomCurve3(Array.from({ length: 40 }, (_, i) => { const k = i / 39, a = off + k * 15, q = .25 + k * k * r * .5 + k * r * .3; return new T.Vector3(Math.cos(a) * q, k * 4.4, Math.sin(a) * q); })), 120, .13, 6);
+export function skills(st, land) {
+  const W = st.scene, d = new T.Object3D(), many = (geo, mat, n) => { const m = new T.InstancedMesh(geo, mat, n); m.frustumCulled = false; m.castShadow = false; m.count = 0; W.add(m); return { m, n: 0, put(x, y, z, s, sy = s, ry = 0, rx = 0, rz = 0) { if (this.n >= n) return; d.position.set(x, y, z); d.rotation.set(rx, ry, rz); d.scale.set(s, sy, s); d.updateMatrix(); m.setMatrixAt(this.n++, d.matrix); }, end() { m.count = this.n; m.visible = this.n > 0; m.instanceMatrix.needsUpdate = true; this.n = 0; } }; };
+  const fire = many(flame(), new T.MeshBasicMaterial({ vertexColors: true }), 130), ice = many(new T.ConeGeometry(.3, 1.5, 6).translate(0, .6, 0), clay('#bdf1ff', { rough: .06, glow: '#4fc8ff', power: .4, env: 2, alpha: .92 }), 44), dizzy = many(GEO.star(.17, .07), clay('#ffe04d', { glow: '#ffb000', power: .8 }), 60), leaf = many(S(.16, 8, 6), clay('#9be06a', { glow: '#4fae3a', power: .3 }), 40);
+  const seg = new T.BoxGeometry(1, 1, 1).translate(0, 0, .5), core = many(seg, flat('#fffde8', { depthTest: false }), 110), aura = many(seg, flat('#ffb010', { opacity: .6 }), 110);
+  const pool = (n, make) => Array.from({ length: n }, () => { const o = make(); o.visible = false; W.add(o); return o; }), use = l => l.find(o => !o.visible);
+  const cubes = pool(10, () => { const o = mesh(new T.IcosahedronGeometry(1, 1), clay('#7fdcff', { rough: .05, alpha: .58, glow: '#2fb8ff', power: .3, env: 2.2, rim: '#ffffff', rimPower: .9 })); o.castShadow = false; return o; });
+  const shocks = pool(5, () => { const o = new T.Group(), a = new T.Mesh(new T.RingGeometry(.72, 1, 48).rotateX(-Math.PI / 2), flat('#ffffff')), b = new T.Mesh(S(1, 24, 14), flat('#ffffff')); o.add(a, b); o.userData = { a, b }; return o; });
+  const winds = pool(2, () => { const o = new T.Group(), m = [0, 1, 2].map(i => mesh(swirl(i * 2.094, 1), clay(['#d8f8b0', '#8fd66a', '#ffffff'][i], { alpha: .8, rough: .4, rim: '#ffffff', rimPower: .6, glow: '#5fbf4a', power: .3 }))), r = new T.Mesh(new T.RingGeometry(.9, 1, 48).rotateX(-Math.PI / 2), flat('#eaffc8', { opacity: .7 })); m.forEach(q => { q.castShadow = false; }); r.position.y = .12; o.add(...m, r); o.userData = { m, r }; return o; });
+  const target = () => { const a = new T.Mesh(new T.CircleGeometry(1, 40).rotateX(-Math.PI / 2), flat('#fff0a0', { opacity: .4 })), b = new T.Mesh(new T.RingGeometry(.9, 1, 44).rotateX(-Math.PI / 2), flat('#ffffff', { opacity: .95 })), o = new T.Group(); b.position.y = .02; o.add(a, b); return o; };
+  const moons = pool(3, () => { const o = new T.Group(), b = new T.Group(), y = clay('#ffeaa0', { glow: '#ffc84d', power: .75, rough: .5 }), h = glow('#ffe9a0', 4.2, .7); b.add(mesh(S(1, 32, 22), y), h); for (const [x, z, k] of [[-.4, .5, .24], [.35, .2, .3], [.1, -.4, .2], [-.2, -.1, .16]]) b.add(mesh(S(k, 14, 10), clay('#f3c96a', { glow: '#e0a030', power: .4 }), x, .35 - Math.abs(x) * .3, z + .45, 1, 1, .8)); const t = target(); o.add(b, t); o.userData = { b, t }; return o; });
+  const bombs = pool(2, () => { const o = new T.Group(), b = new T.Group(); b.add(mesh(S(.42, 24, 16), clay('#ffb8cc', { rim: '#ffffff', rimPower: .5 }), 0, 0, 0, 1, .86, 1), mesh(new T.CylinderGeometry(.05, .05, .3, 8), clay('#8a5a3a'), 0, .42), mesh(GEO.star(.15, .08), clay('#ffd84d', { glow: '#ff7a1a', power: 1 }), 0, .62)); const t = target(); o.add(b, t); o.userData = { b, t }; return o; });
+  const dome = mesh(S(1.45, 32, 20), clay('#ffb0dc', { alpha: .3, rough: .05, rim: '#ffffff', rimPower: 1, env: 2 })); dome.castShadow = false; dome.visible = false; W.add(dome);
+  const pillar = new T.Mesh(new T.CylinderGeometry(1.5, 1.7, 13, 32, 1, true).translate(0, 6.5, 0), flat('#ffffff', { blending: T.AdditiveBlending })); pillar.visible = false; W.add(pillar);
+  core.m.renderOrder = 3; let cloud = null, twin = null, zaps = [], spikes = [], live = [], beam = null;
+  const y = (x, z) => land.y(x, z), boom = (x, z, r, color, t = .5) => { const o = use(shocks); if (!o) return; o.visible = true; o.position.set(x, y(x, z) + .25, z); o.userData.a.material.color.set('#ffffff'); o.userData.b.material.color.set(color); live.push({ o, r, t, max: t }); };
+  const api = {
+    boom, pillar(x, z, color, t = 1.1) { beam = { t, max: t, x, z }; pillar.material.color.set(color); },
+    on(e, h, p) {
+      if (e.e === 'zap') zaps.push({ t: .34, seed: 0, path: e.path.map(([x, z, up]) => new T.Vector3(x, y(x, z) + (up ?? 1), z)) });
+      else if (e.e === 'cast') { boom(e.x, e.z, 1.9, POWERS[e.k].color, .35); if (e.k === 'frost') for (let i = 0; i < 26; i++) { const all = p.way.frost === 'b' && p.pow.frost >= 3, k = 1.4 + (i / 26) * 4.2, a = h.dir + (all ? i * 2.4 : (Math.random() - .5) * 1.7); spikes.push({ x: e.x + Math.sin(a) * k, z: e.z + Math.cos(a) * k, t: 1 + k * .05, wait: k * .035, s: .45 + Math.random() * .6, a: Math.random() * 6, lean: (Math.random() - .5) * .7 }); } }
+      else if (e.e === 'boom') { const m = e.k === 'moon'; boom(e.x, e.z, e.r, m ? '#ffe48a' : '#ff9fc0', .55); boom(e.x, e.z, e.r * .6, '#ffffff', .35); }
+      else if (e.e === 'morph' || e.e === 'awaken') { api.pillar(h.x, h.z, POWERS[e.k].color, e.e === 'awaken' ? 2.4 : 1.1); boom(h.x, h.z, 4.5, POWERS[e.k].color, .7); }
+      else if (e.e === 'mix') boom(e.x, e.z, 3, { shatter: '#8fe4ff', firestorm: '#ff8a3a', thunder: '#ffe04d' }[e.k], .5);
+      else if (e.e === 'gate') boom(e.x, e.z, 5, POWERS[e.k].color, .8);
+    },
+    draw(g, dt, t) {
+      const h = g.hero, hy = y(h.x, h.z);
+      // 불꽃: 바닥 불길, 불붙은 적, 구르는 모찌
+      for (const q of g.zones) if (q.kind === 'fire') { const k = Math.min(1, q.t * 2, (q.max - q.t) * 6); for (let i = 0; i < 3; i++) { const a = i * 2.1 + q.x * 3, w = Math.sin(t * 11 + i * 2 + q.z) * .16; fire.put(q.x + Math.cos(a) * .42, y(q.x, q.z), q.z + Math.sin(a) * .42, k * (.5 + w * .7), k * (.62 + w), a); } }
+      for (const f of g.foes) if (f.hp > 0 && f.burn > 0 && Math.abs(f.z - h.z) < 26) for (let i = 0; i < 3; i++) { const a = t * 2.4 + i * 2.1, w = Math.sin(t * 12 + i * 3) * .1; fire.put(f.x + Math.cos(a) * f.r, y(f.x, f.z) + .3 + (f.boss ? 1.4 : .2), f.z + Math.sin(a) * f.r, (f.boss ? 1.1 : .55) + w, (f.boss ? 1.4 : .75) + w); }
+      if (h.roll) for (let i = 0; i < 12; i++) { const a = i / 12 * TAU + t * 20, b = i % 3 * .5; fire.put(h.x + Math.cos(a) * 1.05 - h.roll.x * b, hy + .5 + Math.sin(i * 1.7 + t * 9) * .5, h.z + Math.sin(a) * 1.05 - h.roll.z * b, .62, .8, a); }
+      if (h.form === 'fire' && !h.roll) for (let i = 0; i < 5; i++) { const a = i * 1.257 + t * 2; fire.put(h.x + Math.cos(a) * 1.35, hy + .25 + Math.sin(t * 5 + i) * .15, h.z + Math.sin(a) * 1.35, .42, .6); }
+      fire.end();
+      // 어지러운 별: 멈춘 적의 머리 위
+      for (const f of g.foes) if (f.hp > 0 && f.stun > 0) for (let i = 0; i < 3; i++) { const a = t * 6 + i * 2.094, r = f.r * .8 + .1; dizzy.put(f.x + Math.cos(a) * r, y(f.x, f.z) + (f.boss ? 4.6 : 2), f.z + Math.sin(a) * r, f.boss ? 2 : 1, undefined, a); }
+      if (h.form && h.form !== 'fire') for (let i = 0; i < 5; i++) { const a = i * 1.257 + t * 2.6; dizzy.put(h.x + Math.cos(a) * 1.5, hy + 1 + Math.sin(t * 4 + i * 2) * .35, h.z + Math.sin(a) * 1.5, .95, undefined, t * 4 + i); }
+      dizzy.end();
+      // 언 적은 얼음 속에
+      let n = 0; for (const f of g.foes) if (f.hp > 0 && f.ice > 0 && n < cubes.length) { const o = cubes[n++], s = f.boss ? f.r * 1.45 : f.r * 1.35 + .35; o.visible = true; o.position.set(f.x + (f.ice < .5 ? Math.sin(t * 60) * .05 : 0), y(f.x, f.z) + s * .85, f.z); o.scale.setScalar(s * Math.min(1, .6 + (o.userData.k = Math.min(1, (o.userData.k || 0) + dt * 6)) * .4)); o.rotation.y = f.id; } for (; n < cubes.length; n++) { cubes[n].visible = false; cubes[n].userData.k = 0; }
+      spikes = spikes.filter(q => (q.t -= dt) > 0); for (const q of spikes) { const a = Math.max(0, (q.wait -= dt) > 0 ? 0 : Math.min(1, -q.wait * 9)) * Math.min(1, q.t * 4); if (a) ice.put(q.x, y(q.x, q.z) - .25, q.z, q.s * a, q.s * a, q.a, q.lean, q.lean); } ice.end();
+      // 번개: 짧게 여러 번 모양을 바꾼다
+      zaps = zaps.filter(q => (q.t -= dt) > 0); for (const q of zaps) for (let i = 1; i < q.path.length; i++) { const a = q.path[i - 1], b = q.path[i], K = 6, wild = Math.min(1.5, a.distanceTo(b) * .2); let px = a.x, py = a.y, pz = a.z; for (let j = 1; j <= K; j++) { const u = j / K, w = j < K ? wild : 0, x = a.x + (b.x - a.x) * u + (Math.random() - .5) * w, v = a.y + (b.y - a.y) * u + (Math.random() - .5) * w, z = a.z + (b.z - a.z) * u + (Math.random() - .5) * w; for (const [l, s] of [[core, .11], [aura, .3]]) { if (l.n >= 110) break; d.position.set(px, py, pz); d.up.copy(UP); d.lookAt(x, v, z); d.scale.set(s, s, Math.hypot(x - px, v - py, z - pz)); d.updateMatrix(); l.m.setMatrixAt(l.n++, d.matrix); } px = x; py = v; pz = z; } } core.end(); aura.end();
+      // 회오리
+      const wz = g.zones.filter(q => q.kind === 'wind'); winds.forEach((o, i) => { const q = wz[i]; o.visible = !!q; if (!q) return; const k = Math.min(1, (q.max - q.t) * 5, q.t * 3), { m, r } = o.userData, hue = q.hot ? ['#ffd24d', '#ff6a2a', '#ff9a3c'] : q.zap ? ['#fff3a0', '#ffd21f', '#ffffff'] : ['#d8f8b0', '#8fd66a', '#ffffff']; if (o.userData.hue !== hue[1]) { o.userData.hue = hue[1]; m.forEach((x, j) => { x.material.color.set(hue[j]); x.material.emissive.set(hue[j]); x.material.emissiveIntensity = q.hot || q.zap ? .55 : .3; }); } o.position.set(q.x, y(q.x, q.z), q.z); o.scale.set(k * q.r, k * (.85 + q.r * .1), k * q.r); m.forEach((x, j) => { x.rotation.y = -t * (9 + j); }); r.scale.setScalar(1 + Math.sin(t * 8) * .03); for (let j = 0; j < 14; j++) { const u = (j / 14 + t * .5) % 1, a = j * 2.4 - t * 8, R = q.r * (.35 + u * .6) * k; leaf.put(q.x + Math.cos(a) * R, o.position.y + u * 4.4, q.z + Math.sin(a) * R, .9, .4, a, t * 5); } }); leaf.end();
+      // 떨어지는 달과 떡폭탄
+      const drop = (l, kind, fn) => { const z = g.zones.filter(q => q.kind === kind); l.forEach((o, i) => { const q = z[i]; o.visible = !!q; if (!q) return; const u = 1 - q.t / q.max, gy = y(q.x, q.z), { b, t: c } = o.userData; c.position.set(q.x, gy + .13, q.z); c.scale.setScalar(q.r * (1.25 - u * .25)); c.children[0].scale.setScalar(Math.max(.01, u)); fn(q, b, u, gy); }); };
+      drop(moons, 'moon', (q, b, u, gy) => { b.position.set(q.x + (1 - u) * 3, gy + q.r * .4 + (1 - u * u) * 13, q.z - (1 - u) * 5); b.scale.setScalar(q.r * .5); b.rotation.set(u * 2, 0, u); });
+      drop(bombs, 'bomb', (q, b, u, gy) => { b.position.set(q.sx + (q.x - q.sx) * u, gy + .6 + Math.sin(u * Math.PI) * 3.4 + (1 - u) * .8, q.sz + (q.z - q.sz) * u); b.rotation.set(u * 9, 0, u * 4); });
+      live = live.filter(q => { q.t -= dt; const k = 1 - q.t / q.max, e = 1 - (1 - k) ** 3, { a, b } = q.o.userData; if (q.t <= 0) return q.o.visible = false; a.scale.setScalar(Math.max(.01, q.r * e * 1.1)); a.material.opacity = (1 - k) * .95; b.scale.set(Math.max(.01, q.r * e * .8), Math.max(.01, q.r * e * .55), Math.max(.01, q.r * e * .8)); b.material.opacity = (1 - k) ** 1.5 * .5; return true; });
+      // 방패, 구름, 달그림자, 빛기둥
+      dome.visible = h.guard > 0; if (dome.visible) { dome.position.set(h.x, hy + .9, h.z); dome.scale.setScalar(1 + Math.sin(t * 4) * .025); dome.material.opacity = .16 + Math.min(3, h.guard) * .07; }
+      if (h.cloud && !cloud) { cloud = pal3d('puff'); cloud.scale.setScalar(.55); W.add(cloud); } if (cloud) { cloud.visible = !!h.cloud; if (h.cloud) cloud.position.set(h.x + Math.sin(t * 1.4) * .8, hy + 2.9 + Math.sin(t * 3) * .12, h.z - .4); }
+      if (h.twin && !twin) { twin = mochi3d(''); flavor(twin, 'moon'); twin.scale.setScalar(.82); W.add(twin); } if (twin) { twin.visible = !!h.twin && h.twin.x !== undefined; if (twin.visible) { twin.position.set(h.twin.x, y(h.twin.x, h.twin.z), h.twin.z); twin.rotation.y = h.twin.tick > .35 ? twin.rotation.y + dt * 22 : h.dir; hop(twin, t, .8, 0); } }
+      pillar.visible = !!beam; if (beam) { beam.t -= dt; const k = 1 - beam.t / beam.max; if (beam.t <= 0) beam = null, pillar.visible = false; else { pillar.position.set(beam.x, y(beam.x, beam.z) - .2, beam.z); pillar.scale.set(1.15 - k * .75, 1, 1.15 - k * .75); pillar.rotation.y = t * 2; pillar.material.opacity = Math.min(1, k * 8) * (1 - k) * .8; } }
+    },
+  }; return api;
+}

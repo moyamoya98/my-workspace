@@ -31,6 +31,12 @@ const PLAY = {
   slam: () => { crunch(); tone(110, 0, .35, 'triangle', .28, 45); },
   star: () => [784, 988, 1175, 1568, 1976].forEach((f, i) => tone(f, i * .05, .35, 'triangle', .1)),
   talk: () => tone(560 + Math.random() * 240, 0, .05, 'triangle', .06),
+  fire: () => { crunch(500, 9, .6); tone(140, 0, .5, 'sawtooth', .05, 420); tone(90, 0, .4, 'triangle', .2, 200); },
+  bolt: () => { crunch(5200, 6, .55); tone(1900, 0, .16, 'square', .05, 260); tone(2600, .07, .12, 'square', .035, 500); },
+  frost: () => { [2093, 2637, 3136, 3951].forEach((f, i) => bell(f, i * .05, .05)); crunch(6200, 8, .25); },
+  wind: () => { tone(260, 0, .9, 'sine', .12, 760); tone(390, .1, .8, 'sine', .07, 980); crunch(900, 12, .16); },
+  moon: () => { [523, 659, 988, 1319].forEach((f, i) => bell(f, i * .09, .09)); tone(900, .1, .7, 'sine', .08, 160); },
+  morph: () => { [523, 659, 784, 1047, 1319, 1568].forEach((f, i) => { bell(f, i * .055, .09); tone(f / 2, i * .055, .3, 'triangle', .08); }); tone(180, 0, .7, 'sine', .14, 900); },
   buy: () => [784, 1175].forEach((f, i) => tone(f, i * .1, .2)),
 };
 // 배경 음악: 짧은 화음 진행 위에 오르골 소리를 얹는다
