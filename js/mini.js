@@ -24,7 +24,7 @@ export const MINIS = {
     bot: (g, k) => { const o = g.things.filter(o => o.type !== 'chili' && o.y < 116).sort((a, b) => b.y - a.y)[0]; return { x: o ? o.x + (g.rnd() - .5) * 30 * (1 - k) : null, taps: [] }; },
   },
   mole: {
-    name: '까꿍 친구', how: '얼굴을 내민 친구를 눌러요. 고슴도치는 따가우니 누르지 마요!', time: 30,
+    name: '까꿍 친구', how: '얼굴을 내민 친구를 눌러요. 밤송이는 따가우니 누르지 마요!', time: 30,
     at: i => [20 + (i % 3) * 30, 48 + Math.floor(i / 3) * 34],
     init(g) { g.holes = Array(9).fill(null); g.next = .4; g.gap = .82 - g.L * .035; g.stay = 1.6 - g.L * .075; },
     step(g, io, dt) {
@@ -123,7 +123,7 @@ export const MINIS = {
     bot(g, k) { const i = g.rnd() < .12 * (1 - k) ? Math.floor(g.rnd() * 4) : g.seq[g.at]; return { x: null, taps: g.mode === 'copy' && g.rnd() < .03 + k * .04 ? [this.at(i)] : [] }; },
   },
   claw: {
-    name: '구름 뽑기', how: '집게가 인형 위에 왔을 때 눌러요. 고슴도치는 따가워요!', time: 35,
+    name: '구름 뽑기', how: '집게가 인형 위에 왔을 때 눌러요. 밤송이는 따가워요!', time: 35,
     init(g) { g.x = 50; g.dir = 1; g.y = 0; g.mode = 'move'; g.v = 30 + g.L * 2.5; g.belt = 7 + g.L * 1.7; g.reach = 9.6 - g.L * .28; g.row = 0; g.things = []; for (let i = 0; i < 7; i++) this.toy(g, i * 23); },
     toy(g, x) { const q = g.rnd(); g.things.push({ x, type: g.L > 1 && q < .1 + g.L * .014 ? 'hog' : q > .9 ? 'gold' : 'pal', who: 1 + Math.floor(g.rnd() * 9) }); },
     step(g, io, dt) {

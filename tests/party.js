@@ -7,7 +7,7 @@ await offline(async (p, { read, home, shot, fast }) => {
   for (const m of Object.keys(MINIS)) {
     await p.click(`[data-play=p_${m}]`); if (m === 'catch') await shot('how'); await p.click('[data-act=go]');
     const hold = m === 'freeze' || m === 'fly'; if (hold) { await p.mouse.move(180, 500); await p.mouse.down(); }
-    for (let k = 0; k < 7; k++) { if (hold) await p.waitForTimeout(170); else { await p.mouse.click(60 + (k * 97) % 240, 330 + (k * 71) % 240); await p.waitForTimeout(260); } }
+    for (let k = 0; k < 7; k++) { if (hold) await p.waitForTimeout(170); else { await p.mouse.click(60 + (k * 97) % 240, 330 + (k * 71) % 240); await p.waitForTimeout(300); } }
     await shot(`m-${m}`); if (hold) await p.mouse.up(); await home(); await p.click('[data-go=party]');
   }
   // 이름(id)이 겹쳐 표시가 밀려나던 버그와 큰 그림이 글을 덮던 버그 막기

@@ -14,7 +14,7 @@ function crunch() {
 }
 const PLAY = {
   tap: () => tone(620, 0, .06),
-  good: () => tone(520, 0, .13, 'sine', .15, 880),
+  good: k => { const u = 2 ** ([0, 2, 4, 7, 9, 12, 14, 16][Math.min(7, k)] / 12); tone(520 * u, 0, .13, 'sine', .15, 880 * u); }, // 연속으로 맞힐수록 높은 소리
   bad: () => tone(240, 0, .22, 'triangle', .16, 150),
   crack: () => { crunch(); tone(1300, 0, .09, 'sine', .08, 900); },
   smash: () => { crunch(); [660, 880, 1100].forEach((f, i) => tone(f, .05 + i * .07, .16)); },
@@ -31,6 +31,7 @@ const TUNE = {
   home: { bpm: 84, chords: [[0, 4, 7, 11], [9, 12, 16, 19], [5, 9, 12, 16], [7, 11, 14, 17]], tune: [12, 0, 16, 19, 0, 16, 14, 0, 12, 0, 9, 12, 0, 16, 0, 14, 12, 0, 9, 7, 0, 9, 12, 0, 14, 0, 16, 14, 0, 11, 0, 0], key: 60 },
   tale: { bpm: 66, chords: [[0, 7, 12, 16], [9, 12, 16, 21], [2, 9, 14, 17], [7, 11, 14, 19]], tune: [19, 0, 0, 16, 0, 0, 12, 0, 14, 0, 0, 16, 0, 0, 0, 0, 17, 0, 0, 14, 0, 0, 9, 0, 11, 0, 0, 14, 0, 0, 0, 0], key: 58 },
   field: { bpm: 104, chords: [[0, 4, 7, 12], [5, 9, 12, 17], [2, 5, 9, 14], [7, 11, 14, 17]], tune: [12, 0, 14, 16, 0, 19, 0, 16, 17, 0, 16, 14, 0, 12, 0, 0, 9, 0, 12, 14, 0, 17, 0, 14, 16, 0, 14, 11, 0, 7, 0, 0], key: 62 },
+  party: { bpm: 122, chords: [[0, 4, 7, 12], [9, 12, 16, 21], [5, 9, 12, 17], [7, 11, 14, 19]], tune: [12, 0, 12, 16, 0, 19, 0, 0, 21, 0, 19, 16, 0, 12, 0, 0, 17, 0, 17, 21, 0, 24, 0, 21, 19, 0, 0, 23, 21, 0, 19, 0], key: 60 },
   boss: { bpm: 138, chords: [[0, 3, 7, 12], [8, 12, 15, 20], [5, 8, 12, 17], [7, 11, 14, 19]], tune: [12, 12, 0, 15, 14, 0, 12, 0, 8, 0, 12, 0, 15, 14, 12, 0, 17, 0, 15, 14, 0, 12, 14, 0, 11, 0, 14, 0, 19, 0, 14, 0], key: 57 },
 };
 let song = '', timer = 0, at = 0, beat = 0, out = null;
@@ -43,7 +44,7 @@ export function music(name = '') {
     while (at < ctx.currentTime + .35) { const i = beat % 32, c = q.chords[Math.floor(i / 8)]; if (i % 8 === 0) c.forEach(n => note(q.key + n - 12, at, len * 8.5, .035, 'sine')); if (i % 4 === 0) note(q.key + c[0] - 24, at, len * 3.5, .1, 'triangle'); if (i % 2) note(q.key + c[(i >> 1) % 4], at, len * 2, .022, 'triangle'); const m = q.tune[i]; if (m && (beat % 128 < 96 || i % 3)) { note(q.key + m + 12, at, len * 4, .06, 'triangle'); note(q.key + m + 24, at, len * 2, .018, 'sine'); } at += len; beat++; } }, 90);
 }
 export const wake = () => { if (ctx?.state === 'suspended' && !sound.mute) ctx.resume(); };
-export function play(name) {
+export function play(name, k = 0) {
   if (sound.mute) return;
-  try { ctx ??= new AudioContext(); if (ctx.state === 'suspended') ctx.resume(); PLAY[name](); } catch { /* 소리가 안 나도 게임은 계속 */ }
+  try { ctx ??= new AudioContext(); if (ctx.state === 'suspended') ctx.resume(); PLAY[name](k); } catch { /* 소리가 안 나도 게임은 계속 */ }
 }

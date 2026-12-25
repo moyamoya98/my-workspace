@@ -1,4 +1,4 @@
-const CACHE = 'mochi-v17';
+const CACHE = 'mochi-v18';
 // 3D 캐릭터와 풍경을 찍어 둔 그림
 const MOODS = ['happy', 'think', 'cheer', 'oops'], HATS = ['', '-ribbon', '-glasses', '-scarf', '-berry', '-wizard', '-crown'], PLACES = ['meadow', 'sea', 'night', 'candy', 'snow', 'autumn', 'forest', 'sunset'];
 const ART = [...[1, 2, 3, 4, 5, 6, 7, 8, 9].map(i => `f${i}`), 'm-cloud', ...MOODS.flatMap(m => HATS.map(h => `m-${m}${h}`)), ...PLACES.flatMap(p => [`bg-${p}`, `bp-${p}`]), ...['owl', 'bunny', 'fox', 'peng', 'snail', 'puff', 'king', 'mushking', 'snowking', 'crabking', 'storm', 'chest', 'catback', 'catlook'].map(p => `p-${p}`), ...['cookie', 'gold', 'chili', 'fish', 'carrot', 'milk', 'berry', 'cup'].map(t => `t-${t}`)].map(n => `art/${n}.webp`);
