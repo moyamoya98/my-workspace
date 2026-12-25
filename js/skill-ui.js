@@ -1,5 +1,5 @@
 // 두 번째 이야기의 기술 단추와 물건 단추, 그 그림들
-import { POWERS, TOOLS, waitOf } from './power.js';
+import { POWERS, POWER_MAX, SLOT_MAX, TOOLS, waitOf } from './power.js';
 const svg = (s, c = '') => `<svg class="${c}" viewBox="0 0 64 64" fill="none" stroke-linecap="round" stroke-linejoin="round">${s}</svg>`;
 const P = {
   fire: '<path d="M33 5q5 11 13 19 9 9 6 21-4 14-20 14T12 45q-2-10 7-19 1 7 6 8 0-17 8-29z" fill="#fff"/><path d="M32 30q9 9 8 17-1 8-8 8t-8-8q-1-8 8-17z" fill="#ff9a3c"/>',
@@ -31,6 +31,15 @@ export function padDraw(r, put, box) {
   const { g } = r, { p, hero: h } = g, need = g.gate && Math.hypot(g.gate.x - h.x, g.gate.z - h.z) < 7 ? g.gate.power : '';
   for (let i = 0; i < 3; i++) { const id = p.slots[i], b = r.pad[i]; put(`s${i}`, id ?? '', x => { b.hidden = !x; if (!x) return; b.innerHTML = powerArt(x); b.style.setProperty('--c', POWERS[x].color); b.setAttribute('aria-label', POWERS[x].name); }); if (!id) continue; const cd = h.cd[id] || 0; put(`c${i}`, Math.ceil(cd / waitOf(g, id) * 60), x => { b.style.setProperty('--k', `${Math.min(360, x * 6)}deg`); b.classList.toggle('ready', !x); }); put(`n${i}`, need === id, x => { b.classList.toggle('call', x); }); }
   if (!(p.pack[p.tool] > 0)) nextTool(p); const n = p.pack[p.tool] || 0, kinds = Object.values(p.pack).filter(v => v > 0).length; put('tool', `${p.tool}${n}`, () => { const b = r.pad[3]; b.hidden = !n; if (n) { b.innerHTML = `${toolArt(p.tool)}<b>${n}</b>`; b.setAttribute('aria-label', `${TOOLS[p.tool][0]} 쓰기, ${n}개`); } }); put('swap', kinds > 1, x => { r.pad[4].hidden = !x; });
-  put('nova', !p.slots.length, x => { $nova().hidden = x; }); put('form', h.form || '', x => { box.classList.toggle('formed', !!x); $nova().style.setProperty('--f', x ? POWERS[x].color : '#5b46a8'); }); if (h.form) put('formT', Math.ceil(h.formT * 10), x => $nova().style.setProperty('--k', `${x * 4.5}deg`));
+  put('orbs', canGrow(p), x => { document.getElementById('bag').classList.toggle('grow', x); }); put('nova', !p.slots.length, x => { $nova().hidden = x; }); put('form', h.form || '', x => { box.classList.toggle('formed', !!x); $nova().style.setProperty('--f', x ? POWERS[x].color : '#5b46a8'); }); if (h.form) put('formT', Math.ceil(h.formT * 10), x => $nova().style.setProperty('--k', `${x * 4.5}deg`));
+}
+export const canGrow = p => p.orbs > 0 && Object.values(p.pow).some(n => n < POWER_MAX);
+// 능력 나무: 힘구슬로 키우고, 3단계에서 갈래를 고르고, 단추 칸에 넣는다. at은 지금 고른 칸
+export function treeView(p, at = 0) {
+  const ids = Object.keys(POWERS), open = ids.filter(id => p.pow[id]).length;
+  return `<div class="slots">${[0, 1, 2].map(i => { const id = p.slots[i]; return `<button data-act="slot" data-i="${i}" class="${i === at ? 'picked' : ''}" ${id ? '' : 'disabled'} aria-label="${i + 1}번 칸${id ? `, ${POWERS[id].name}` : ''}">${id ? face2(id) : '<i class="orb empty"></i>'}<small>${id ? POWERS[id].name : '빈 칸'}</small></button>`; }).join('')}</div><p class="hint">${open > SLOT_MAX ? '칸을 고른 다음, 아래에서 넣을 힘을 골라요' : open ? '싸울 때 쓰는 기술 단추예요' : '달맞이돌에서 첫 번째 힘이 깨어나요'}</p>
+${ids.map((id, i) => { const w = POWERS[id], n = p.pow[id] || 0, slot = p.slots.indexOf(id); if (!n) return `<div class="power asleep"><i class="orb empty"></i><div><b>잠든 힘</b><small>${i + 1}장에서 깨어나요</small></div></div>`; return `<div class="power" style="--c:${w.color}">${face2(id)}<div><b>${w.name}</b><small>${w.form} · ${w.text}</small><p class="pips" aria-label="${n}단계">${Array.from({ length: POWER_MAX }, (_, k) => `<i class="${k < n ? 'on' : ''}"></i>`).join('')}<span>${n > 1 ? `세기 +${(n - 1) * 16}% · ${Math.round((1 - .95 ** (n - 1)) * 100)}% 빨리 다시 쓰기` : '1단계'}</span></p></div>
+<div class="acts"><button data-act="grow" data-id="${id}" ${p.orbs > 0 && n < POWER_MAX ? '' : 'disabled'}>${n >= POWER_MAX ? '다 자랐어요!' : '키우기 · 구슬 1'}</button>${slot < 0 ? `<button data-act="equip" data-id="${id}" class="put">${at + 1}번 칸에 넣기</button>` : `<span>${slot + 1}번 칸</span>`}</div>
+<div class="ways">${n >= 3 ? ['a', 'b'].map(k => `<button data-act="way" data-id="${id}" data-w="${k}" class="${p.way[id] === k ? 'picked' : ''}"><b>${w[k][0]}</b><small>${w[k][1]}</small></button>`).join('') : `<small>3단계가 되면 새로운 갈래가 열려요</small>`}</div></div>`; }).join('')}${Object.values(p.pow).some(n => n > 1) ? '<button data-act="regrow" class="none">힘구슬 모두 돌려받기</button>' : ''}`;
 }
 const $nova = () => document.getElementById('nova');
