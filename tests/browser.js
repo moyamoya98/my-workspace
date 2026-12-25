@@ -5,9 +5,10 @@ import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const types = { html: 'text/html', js: 'text/javascript', css: 'text/css', png: 'image/png', webmanifest: 'application/manifest+json' };
+let build = 0;
 const srv = createServer(async (q, r) => {
   let p = new URL(q.url, 'http://x').pathname.slice(1) || 'index.html';
-  try { const b = await readFile(p); r.setHeader('content-type', types[p.split('.').pop()] || 'text/plain'); r.end(b); } catch { r.statusCode = 404; r.end(); }
+  try { let b = await readFile(p); if (p === 'sw.js') b = b + `\n// ${build}`; r.setHeader('content-type', types[p.split('.').pop()] || 'text/plain'); r.end(b); } catch { r.statusCode = 404; r.end(); }
 });
 await new Promise(f => srv.listen(0, f));
 const url = `http://localhost:${srv.address().port}/`, shots = process.env.SHOTS;
@@ -23,6 +24,14 @@ try {
   let c = (await read()).current, i = c.puzzle.indexOf(0);
   await p.click(`[data-cell="${i}"]`); await p.click(`[data-num="${c.solution[i] % 4 + 1}"]`); assert.equal((await read()).current.misses, 1);
   await p.click('[data-act=undo]'); assert.equal((await read()).current.cells[i], 0);
+  // 자동 업데이트: 게임 중에는 기다렸다가 처음 화면에서 바뀐다
+  await p.reload(); await p.waitForSelector('.panel');
+  const update = () => { build++; return p.evaluate(async () => { window.oldPage = 1; await (await navigator.serviceWorker.ready).update(); }).catch(() => {}); };
+  const renewed = () => p.waitForFunction(() => !window.oldPage && document.querySelector('.panel'));
+  await update(); await renewed();
+  await p.click('[data-play=friends]'); await update(); await p.waitForTimeout(1200);
+  assert.ok(await p.evaluate(() => window.oldPage && !!document.querySelector('#board')), '게임 중에 끊김');
+  await p.click('[data-go=home]'); await renewed(); assert.equal((await read()).current.n, 1);
   srv.close(); srv.closeAllConnections(); await ctx.setOffline(true);
   await p.reload(); await p.click('[data-play=friends]'); await fill();
   await p.waitForSelector('.win'); await shot('win');

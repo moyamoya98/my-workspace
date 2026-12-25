@@ -9,14 +9,16 @@ import jars from './game-jars.js';
 
 for (const g of [friends, ice, jars]) games[g.id] = g;
 const PAGE = 12;
-let active = null;
+let active = null, atHome = false, stale = false;
 sound.mute = s.mute;
 document.body.insertAdjacentHTML('afterbegin', sprites());
-const leave = () => { active?.leave(); active = null; };
+const leave = () => { active?.leave(); active = null; atHome = false; };
+// 새 버전을 받으면 처음 화면에서만 바꿔서, 하던 게임이 끊기지 않게 한다
+const refresh = () => { if (stale && atHome) { persist(); location.reload(); } };
 addEventListener('popstate', () => { persist(); home(); });
 
 function home() {
-  leave();
+  leave(); atHome = true; refresh();
   const l = levelOf(s.xp);
   app.innerHTML = `<header><b>Lv.${l.level}</b><div class="bar"><i style="width:${l.into / l.need * 100}%"></i></div><span>${l.into}/${l.need}</span><b class="coin">${s.coins} 코인</b></header>
 <section class="hero">${mochi('happy', 170, s.wear)}<h1>모찌의 구름섬 여행</h1></section>
@@ -69,8 +71,11 @@ document.addEventListener('click', e => {
 home();
 if ('serviceWorker' in navigator) {
   const old = navigator.serviceWorker.controller;
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (old) toast('새 버전을 받았어요. 앱을 다시 열면 바뀌어요'); });
-  navigator.serviceWorker.register('./sw.js').catch(() => { if (!old) toast('오프라인 준비에 실패했어요'); });
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (old) { stale = true; refresh(); } });
+  navigator.serviceWorker.register('./sw.js').then(r => {
+    // 앱을 닫지 않고 다시 꺼내 볼 때도 새 버전을 확인한다. 인터넷이 없으면 조용히 넘어간다
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) r.update().catch(() => {}); });
+  }).catch(() => { if (!old) toast('오프라인 준비에 실패했어요'); });
   navigator.serviceWorker.ready.then(() => { document.documentElement.dataset.offline = 'ready'; });
 }
 navigator.storage?.persist?.();
