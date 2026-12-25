@@ -1,7 +1,6 @@
-import { levelOf } from './state.js';
 import { mochi, HATS } from './mochi.js';
 import { sprites } from './art.js';
-import { sound, play } from './sound.js';
+import { sound, play, music, wake } from './sound.js';
 import { app, s, games, starsOf, saved, setSaved, next, persist, starText, toast, top, deeper } from './ui.js';
 import friends from './game-friends.js';
 import ice from './game-ice.js';
@@ -11,31 +10,38 @@ import push from './game-push.js';
 import match from './game-match.js';
 import road from './game-road.js';
 import { kart, cup, time, garage, upgrade } from './game-kart.js';
+import story from './game-story.js';
+import { door, intro, poke, stop } from './home.js';
 import { party, partyIsle } from './game-party.js';
 import { BADGES, award, daily, dayKey, taskText, DAILY_COINS } from './quests.js';
 
 for (const g of [kart, cup, time, match, friends, blocks, road, jars, push, ice, ...party]) games[g.id] = g;
 const PAGE = 12;
-let active = null, atHome = false, stale = false;
+let active = null, atHome = false, stale = false, skip = null;
 sound.mute = s.mute;
 document.body.insertAdjacentHTML('afterbegin', sprites());
-const leave = () => { active?.leave(); active = null; atHome = false; };
+const leave = () => { active?.leave(); active = null; atHome = false; stop(); music(''); };
 // 새 버전을 받으면 처음 화면에서만 바꿔서, 하던 게임이 끊기지 않게 한다
 const refresh = () => { if (stale && atHome) { persist(); location.reload(); } };
-addEventListener('popstate', () => { persist(); home(); });
+addEventListener('popstate', () => { persist(); skip = null; home(); });
 
 function home() {
   leave(); atHome = true; refresh();
   if (s.daily?.date !== dayKey()) { s.daily = daily(dayKey(), games); persist(); }
   const got = award(s); if (got.length) { persist(); toast(`업적 ${got.length}개를 이뤘어요!`); }
-  const l = levelOf(s.xp), d = s.daily;
-  app.innerHTML = `<header><b>Lv.${l.level}</b><div class="bar"><i style="width:${l.into / l.need * 100}%"></i></div><span>${l.into}/${l.need}</span><b class="coin">${s.coins} 코인</b></header>
-<section class="hero">${mochi('happy', 120, s.wear)}<h1>모찌의 구름섬 여행</h1></section>
-<section class="today"><h2>오늘의 모험 <small>도장 ${s.stamps}개</small></h2>${d.tasks.map(t => `<p class="${t.have >= t.goal ? 'done' : ''}"><span>${taskText(t, games)}</span><b>${t.have >= t.goal ? '완료' : `${t.have}/${t.goal}`}</b></p>`).join('')}<small>${d.paid ? '오늘 도장을 받았어요. 내일 또 만나요!' : `셋 다 하면 도장과 ${DAILY_COINS} 코인`}</small></section>
-${Object.values(games).filter(g => !g.party).map(g => { const head = { kart: '카트 섬', match: '퍼즐 섬' }[g.id], c = saved(g.id), total = Object.values(starsOf(g.id)).reduce((a, b) => a + b, 0), n = c?.n ?? next(g.id);
-    return `${g.id === 'match' ? '<h2 class="isle">파티 섬</h2><button class="party-door" data-go="party"><b>친구들과 미니게임!</b><small>짧고 신나는 게임 ' + party.length + '가지</small></button>' : ''}${head ? `<h2 class="isle">${head}${g.id === 'kart' ? '<button data-go="garage">카트 차고</button>' : ''}</h2>` : ''}<section class="panel ${g.id}"><span class="icon">${g.icon()}</span><div><h2>${g.name}</h2><p>${g.desc}</p></div><button data-list="${g.id}" aria-label="${g.name} 스테이지 목록">목록<small>★${total}</small></button><button class="main" data-play="${g.id}" aria-label="${g.name} ${n}단계 ${c ? '이어하기' : '시작'}">${n}<small>${c ? '이어하기' : '시작'}</small></button></section>`; }).join('')}
-<div class="cards"><button class="card" data-go="shop"><b>모찌 옷장</b><small>의상 ${s.owned.length}/${Object.keys(HATS).length}</small></button><button class="card" data-go="badges"><b>업적</b><small>${s.badges.length}/${BADGES.length}</small></button><button class="card" data-go="mute"><b>소리 ${s.mute ? '꺼짐' : '켜짐'}</b><small>눌러서 바꾸기</small></button></div>`;
+  const sum = l => l.reduce((a, g) => a + Object.values(starsOf(g.id)).reduce((x, y) => x + y, 0), 0);
+  door({ kart: `★${sum([kart, cup, time])}`, party: `★${sum(party)}`, puzzle: `★${sum(PUZZLES)}`, today: s.daily.paid ? '완료' : `${s.daily.tasks.filter(t => t.have >= t.goal).length}/3`, badge: `${s.badges.length}/${BADGES.length}` });
 }
+const PUZZLES = [match, friends, blocks, road, jars, push, ice];
+const panel = g => { const c = saved(g.id), total = Object.values(starsOf(g.id)).reduce((a, b) => a + b, 0), n = c?.n ?? next(g.id);
+  return `<section class="panel ${g.id}"><span class="icon">${g.icon()}</span><div><h2>${g.name}</h2><p>${g.desc}</p></div><button data-list="${g.id}" aria-label="${g.name} 스테이지 목록">목록<small>★${total}</small></button><button class="main" data-play="${g.id}" aria-label="${g.name} ${n}단계 ${c ? '이어하기' : '시작'}">${n}<small>${c ? '이어하기' : '시작'}</small></button></section>`; };
+function isle(name, text, games, more = '') { leave(); deeper(); app.innerHTML = `${top(name)}<div class="lead with">${mochi('happy', 76, s.wear)}<p>${text}</p></div>${games.map(panel).join('')}${more}`; }
+function today() {
+  leave(); deeper(); const d = s.daily;
+  app.innerHTML = `${top('오늘의 모험')}<section class="today"><h2>오늘 할 일 <small>도장 ${s.stamps}개</small></h2>${d.tasks.map(t => `<p class="${t.have >= t.goal ? 'done' : ''}"><span>${taskText(t, games)}</span><b>${t.have >= t.goal ? '완료' : `${t.have}/${t.goal}`}</b></p>`).join('')}<small>${d.paid ? '오늘 도장을 받았어요. 내일 또 만나요!' : `셋 다 하면 도장과 ${DAILY_COINS} 코인`}</small></section>${d.tasks.filter(t => t.game && games[t.game] && t.have < t.goal).map(t => panel(games[t.game])).join('')}`;
+}
+function more() { leave(); deeper(); app.innerHTML = `${top('설정')}<div class="cards"><button class="card" data-go="mute"><b>소리 ${s.mute ? '꺼짐' : '켜짐'}</b><small>눌러서 바꾸기</small></button><button class="card" data-go="flat"><b>3D 대문 ${s.flat ? '꺼짐' : '켜짐'}</b><small>끄면 배터리를 아껴요</small></button><button class="card" data-go="intro"><b>인트로 다시 보기</b><small>별나무 이야기</small></button></div>`; }
+const film = () => { leave(); deeper(); skip = intro(() => { skip = null; if (history.state?.in) history.back(); else home(); }); };
 function list(id, p = Math.floor((next(id) - 1) / PAGE)) {
   leave(); deeper();
   const g = games[id], open = next(id), stars = starsOf(id);
@@ -80,14 +86,24 @@ document.addEventListener('click', e => {
   else if (d.go === 'party') { leave(); partyIsle(); }
   else if (d.go === 'garage') { leave(); garage(); }
   else if (d.part) upgrade(d.part);
-  else if (d.go === 'mute') { s.mute = sound.mute = !s.mute; persist(); play('tap'); home(); }
+  else if (d.go === 'karts') isle('카트 섬', '친구들과 씽씽! 쿠키를 모아 무적 대시를 해 봐요.', [kart, cup, time], '<button class="party-door" data-go="garage"><b>카트 차고</b><small>코인으로 카트를 강화해요</small></button>');
+  else if (d.go === 'puzzles') isle('퍼즐 섬', '깨고, 터뜨리고, 구해 줘요. 천천히 해도 괜찮아요.', PUZZLES);
+  else if (d.go === 'story') { leave(); active = story; story.open(); }
+  else if (d.go === 'today') today();
+  else if (d.go === 'more') more();
+  else if (d.go === 'poke') poke();
+  else if (d.go === 'intro') film();
+  else if (d.go === 'skip') skip?.();
+  else if (d.go === 'flat') { s.flat = !s.flat; persist(); play('tap'); more(); }
+  else if (d.go === 'mute') { s.mute = sound.mute = !s.mute; persist(); play('tap'); more(); }
   else if (d.play) start(d.play, saved(d.play)?.n ?? next(d.play));
   else if (d.list) list(d.list, d.page === undefined ? undefined : +d.page);
   else if (d.stage) start(d.game, +d.stage);
   else if (d.hat) wear(d.hat);
   else active?.click(d);
 });
-home();
+addEventListener('pointerdown', wake);
+home(); if (!s.seen && !s.flat) film();
 if ('serviceWorker' in navigator) {
   const old = navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (old) { stale = true; refresh(); } });

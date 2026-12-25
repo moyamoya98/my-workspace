@@ -14,6 +14,7 @@ import { rng } from '../js/puzzle.js';
 import * as K from '../js/kart.js';
 import * as R from '../js/race.js';
 import * as P from '../js/mini.js';
+import * as Q from '../js/rpg.js';
 import { fresh, levelOf, load, save, reward, need } from '../js/state.js';
 test('300개 스테이지: 해답이 하나이고 찍지 않아도 풀림', () => {
   for (let n = 1; n <= STAGES; n++) {
@@ -42,7 +43,7 @@ test('레벨과 저장', () => {
 test('오프라인 목록에 모든 파일이 있음', () => {
   const list = [...readFileSync('sw.js', 'utf8').match(/FILES = \[(.*?)\]/s)[1].matchAll(/'([^']+)'/g)].map(m => m[1]);
   for (const f of list) assert.ok(existsSync(f), f);
-  for (const f of readdirSync('js')) assert.ok(list.includes(`js/${f}`), f);
+  for (const f of readdirSync('js')) assert.ok(f === 'vendor' || list.includes(`js/${f}`), f);
 });
 test('얼음 요정 200개: 줄 추리로 풀리고 모양이 겹치지 않음', () => {
   const seen = new Set();
@@ -156,4 +157,13 @@ test('미니게임: 1단계는 서툴러도 순위권, 가만히 있으면 1등 
     if (L === 1) for (let q = 1; q < 5; q++) assert.ok(run(g => P.MINIS[id].bot(g, 0), q) <= 2, id);
     if (L > 3) assert.ok(run(() => ({ x: null, taps: [], down: false }), L) >= 3, `${id} ${L} 가만히`);
   }
+});
+test('어드벤처: 처음부터 끝까지 이야기를 깰 수 있음, 장비와 레벨이 자람', () => {
+  for (const skill of [0, 1]) { const p = Q.freshHero();
+    for (let ch = 1; ch <= Q.CHAPTERS.length; ch++) { const g = Q.newQuest(p, ch, rng(ch + skill)); let n = 0; while (!p.done[ch] && n++ < 60 * 900) { Q.step(g, Q.player(g, skill)); if (g.talk) Q.next(g); g.out = []; assert.ok(g.w.field(g.hero.x, g.hero.z) > -1, '섬 밖'); } assert.ok(p.done[ch], `${ch}장 ${p.step}단계에서 막힘`); }
+    assert.ok(p.lv >= 12 && p.own.length >= 6); assert.equal(p.pieces, 5); }
+});
+test('어드벤처: 가만히 있으면 쓰러지고 마을에서 깨어남, 보물은 한 번만', () => {
+  const p = Q.freshHero(), g = Q.newQuest(p, 1, rng(3)), f = g.foes[0]; g.hero.x = f.x; g.hero.z = f.z + 1; const seen = new Set(); for (let i = 0; i < 60 * 90; i++) { Q.step(g, { x: 0, z: 0 }); g.out.forEach(e => seen.add(e.e)); g.out = []; } assert.ok(seen.has('faint') && seen.has('wake'));
+  const c = g.w.chests[0], candy = p.candy; g.hero.x = c.x; g.hero.z = c.z + 1; Q.step(g, { x: 0, z: 0 }); assert.ok(p.candy > candy); const now = p.candy; for (let i = 0; i < 20; i++) Q.step(g, { x: 0, z: 0 }); assert.equal(p.candy, now);
 });
