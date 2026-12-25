@@ -13,6 +13,7 @@ import { daily, advance, award, BADGES } from '../js/quests.js';
 import { rng } from '../js/puzzle.js';
 import * as K from '../js/kart.js';
 import * as R from '../js/race.js';
+import * as P from '../js/mini.js';
 import { fresh, levelOf, load, save, reward, need } from '../js/state.js';
 test('300개 스테이지: 해답이 하나이고 찍지 않아도 풀림', () => {
   for (let n = 1; n <= STAGES; n++) {
@@ -148,4 +149,11 @@ test('쿠키: 10개면 무적 대시, 먹은 쿠키는 모두에게서 사라짐
   const q = R.newRace(t, 1, rng(4)), [a, b] = q.karts; q.karts.length = 2; const i = t.items.findIndex(x => x.type === 'cookie'); a.z = b.z = t.items[i].seg * 200 - 50; a.x = b.x = t.items[i].x; a.v = b.v = 6000; a.fuel = 9;
   R.stepRace(q, { steer: 0 }); assert.ok(a.dash > 0); assert.equal(a.cookies + b.cookies, 1); assert.ok(b.spin > 0, '대시에 부딪힌 상대');
   a.x = 0; q.traps.push({ z: a.z + 60, x: 0, by: b }); R.stepRace(q, { steer: 0 }); assert.equal(a.spin, 0);
+});
+test('미니게임: 1단계는 서툴러도 순위권, 가만히 있으면 1등 못 함, 단계마다 끝남', () => {
+  for (const id of Object.keys(P.MINIS)) for (let L = 1; L <= P.LEVELS; L++) {
+    const run = (f, seed) => { const g = P.newMini(id, L, rng(seed)); let n = 0; while (!g.over && n++ < 60 * 80) { P.stepMini(g, f(g)); g.fx = []; } assert.ok(g.over, `${id} ${L}`); return P.miniPlace(g); };
+    if (L === 1) for (let q = 1; q < 5; q++) assert.ok(run(g => P.MINIS[id].bot(g, 0), q) <= 2, id);
+    if (L > 3) assert.ok(run(() => ({ x: null, taps: [], down: false }), L) >= 3, `${id} ${L} 가만히`);
+  }
 });

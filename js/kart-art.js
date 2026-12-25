@@ -1,7 +1,7 @@
 // 카트와 길가 그림. 파일 없이 그때그때 이미지로 만든다.
 import { HATS } from './mochi.js';
 import { FRIENDS } from './art.js';
-const image = (w, h, body) => { const i = new Image(); i.src = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w * 2}" height="${h * 2}" viewBox="0 0 ${w} ${h}">${body}</svg>`); return i; };
+export const image = (w, h, body) => { const i = new Image(); i.src = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w * 2}" height="${h * 2}" viewBox="0 0 ${w} ${h}">${body}</svg>`); return i; };
 // 뒤에서 본 카트. look: -1 왼쪽, 0 정면, 1 오른쪽으로 고개를 돌린 모습
 const cart = color => `<g fill="#3b3446"><rect x="22" y="150" width="30" height="42" rx="11"/><rect x="148" y="150" width="30" height="42" rx="11"/></g><path d="M36 176v-26q0-18 20-20h88q20 2 20 20v26q0 8-10 8H46q-10 0-10-8z" fill="${color}" stroke="#0003" stroke-width="3"/><rect x="62" y="150" width="76" height="20" rx="9" fill="#fff" opacity=".85"/><g fill="#ffe07a"><circle cx="48" cy="160" r="7"/><circle cx="152" cy="160" r="7"/></g>`;
 const head = (hat, look) => `<path d="M100 38c36 0 56 30 56 60c0 30-24 42-56 42s-56-12-56-42c0-30 20-60 56-60z" fill="#fff6f2" stroke="#f0cfd0" stroke-width="3"/><path d="M100 40q-4-18 10-22q2 12-10 22" fill="#8fcf8a"/><path d="M100 40q-14-2-18-14q14-2 18 14" fill="#a8dea0"/>${look ? `<g transform="translate(${look * 36} 0)"><circle cx="${100 + look * 8}" cy="92" r="6" fill="#5b4256"/><ellipse cx="${100 - look * 4}" cy="107" rx="9" ry="6" fill="#ffb7c0"/></g>` : ''}${hat && hat !== 'glasses' ? HATS[hat][2] : ''}`;

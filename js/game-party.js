@@ -1,0 +1,78 @@
+// 파티 섬 화면: 미니게임 고르기, 방법 안내, 진행, 시상
+import { MINIS, LEVELS, STEP, newMini, stepMini, miniOrder, miniPlace, miniPay } from './mini.js';
+import { DRAW, SKY, faces } from './mini-draw.js';
+import { placeStars } from './race.js';
+import { friend, gather } from './art.js';
+import { mochi } from './mochi.js';
+import { play } from './sound.js';
+import { app, $, s, top, deeper, finish, starsOf, next } from './ui.js';
+let r = null;
+const PARTY = 2800;
+const idOf = m => `p_${m}`;
+function open(m, L) {
+  close(); deeper(); scrollTo(0, 0); const M = MINIS[m];
+  app.innerHTML = `<div id="mini"><canvas aria-label="${M.name}"></canvas><button data-go="home" class="quit" aria-label="그만두기">✕</button><div id="scores"></div><b id="left"></b><div id="big" role="status"></div><div id="podium"></div>
+<section id="how"><h2>${M.name} <small>${L}단계</small></h2>${mochi('happy', 120, s.wear)}<p>${M.how}</p><button class="main" data-act="go">시작!</button></section></div>`;
+  const cv = $('#mini canvas'), io = { x: null, down: false, taps: [] };
+  r = { m, L, cv, c: cv.getContext('2d'), g: newMini(m, L), io, f: faces(s.wear), on: false, last: 0, acc: 0, bits: [], words: [], paper: [], shake: 0, off: new AbortController(), id: 0, shown: '' };
+  const sig = { signal: r.off.signal }, at = e => { const b = cv.getBoundingClientRect(); return [(e.clientX - b.left - r.ox) / r.k, (e.clientY - b.top - r.oy) / r.k]; };
+  const fit = () => { const b = cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); cv.width = b.width * d; cv.height = b.height * d; r.d = d; r.k = Math.min(b.width / 100, b.height / 150); r.ox = (b.width - 100 * r.k) / 2; r.oy = (b.height - 150 * r.k) / 2; };
+  addEventListener('resize', fit, sig); fit();
+  cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); const p = at(e); io.down = true; io.x = p[0]; if (r.on) io.taps.push(p); }, sig);
+  cv.addEventListener('pointermove', e => { if (io.down) io.x = at(e)[0]; }, sig);
+  for (const t of ['pointerup', 'pointercancel']) cv.addEventListener(t, () => { io.down = false; io.x = null; }, sig);
+  addEventListener('keydown', e => { if (e.repeat || !r.on) return; if (e.key === ' ') { e.preventDefault(); io.down = true; io.taps.push([50, 80]); } else if (e.key === 'ArrowLeft') io.x = 0; else if (e.key === 'ArrowRight') io.x = 100; }, sig);
+  addEventListener('keyup', () => { io.down = false; io.x = null; }, sig); addEventListener('contextmenu', e => e.preventDefault(), sig);
+  scores(); r.id = requestAnimationFrame(frame);
+}
+function close() { if (!r) return; cancelAnimationFrame(r.id); r.off.abort(); r = null; }
+function big(t, ms = 700) { const e = $('#big'), me = r; e.textContent = t; e.classList.remove('hit'); void e.offsetWidth; e.classList.add('hit'); r.shown = t; if (ms) setTimeout(() => { if (r === me && r.shown === t) e.textContent = ''; }, ms); }
+function scores() {
+  const { g, m } = r, show = MINIS[m].show ?? (v => v), html = [{ who: 0, score: g.score }, ...g.rivals].map(a => `<div class="${a.who ? '' : 'me'} ${a.out ? 'out' : ''}">${a.who ? friend(a.who) : mochi('happy', 34, s.wear)}<b>${show(a.score)}</b></div>`).join('');
+  if (html !== r.html) { r.html = html; $('#scores').innerHTML = html; } const left = `${Math.max(0, Math.ceil(g.time - g.t))}`; if ($('#left').textContent !== left) $('#left').textContent = left;
+}
+function frame(now) {
+  if (!r) return; if (!r.cv.isConnected) return close();
+  r.id = requestAnimationFrame(frame); r.acc += r.last ? Math.min(.1, (now - r.last) / 1000) : 0; r.last = now;
+  while (r.acc >= STEP) { r.acc -= STEP; tick(); if (!r) return; }
+  draw();
+}
+function tick() {
+  const { g, io } = r;
+  if (r.on && !g.over) { stepMini(g, io); io.taps = []; for (const e of g.fx) effect(e); g.fx = []; if (g.over) end(); }
+  for (const b of r.bits) { b.x += b.vx * STEP; b.y += b.vy * STEP; b.vy += 190 * STEP; b.t -= STEP; } r.bits = r.bits.filter(b => b.t > 0);
+  for (const w of r.words) { w.y -= 16 * STEP; w.t -= STEP; } r.words = r.words.filter(w => w.t > 0);
+  for (const p of r.paper) { p.y += p.v * STEP; p.a += STEP * 5; } r.shake = Math.max(0, r.shake - STEP);
+}
+function effect({ kind, x, y, text }) {
+  play({ good: 'good', bad: 'bad', smash: 'smash', crack: 'crack', hop: 'tap', tick: 'tap', warn: 'buy', out: 'tap' }[kind]);
+  if (kind === 'bad') { r.shake = .3; navigator.vibrate?.(70); } else if (kind === 'smash') navigator.vibrate?.(30);
+  const n = { good: 7, smash: 18, crack: 4, bad: 6 }[kind] ?? 0, col = { good: '#e0a25c', smash: r.m === 'ice' ? '#a9e2ff' : '#ffd36e', crack: '#d9f2ff', bad: '#e02b3c' }[kind];
+  for (let i = 0; i < n; i++) r.bits.push({ x, y, vx: (Math.random() - .5) * 110, vy: -20 - Math.random() * 75, t: .6, w: 1.5 + Math.random() * 2.5, col });
+  if (text) r.words.push({ x: Math.max(16, Math.min(84, x)), y, t: .8, text, bad: kind === 'bad' });
+}
+function end() {
+  const { g, m, L } = r, place = miniPlace(g), order = miniOrder(g), C = ['#ff6f91', '#ffd36e', '#7fd0c0', '#8fc3ff', '#c3a6ff', '#fff'];
+  $('#mini').classList.add('party'); big(place === 1 ? '1등! 최고예요!' : `${place}등!`, 0);
+  $('#podium').innerHTML = [1, 0, 2].map(i => `<div class="p${i + 1}">${order[i].who ? friend(order[i].who) : mochi('cheer', 74, s.wear)}<b>${i + 1}</b></div>`).join('') + (place > 3 ? '<p>괜찮아요, 다시 해 봐요!</p>' : '');
+  r.paper = Array.from({ length: place === 1 ? 80 : 30 }, (_, i) => ({ x: Math.random(), y: .35 - Math.random() * 1.2, v: .28 + Math.random() * .3, a: Math.random() * 6, w: 5 + Math.random() * 5, c: C[i % 6] }));
+  finish(idOf(m), L, placeStars(place), miniPay(L), `${MINIS[m].name} ${place}등!`, PARTY);
+}
+function draw() {
+  const { c, cv, g, m, d, k } = r, w = cv.width, h = cv.height, q = c.createLinearGradient(0, 0, 0, h); q.addColorStop(0, SKY[m][0]); q.addColorStop(1, SKY[m][1]);
+  c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = q; c.fillRect(0, 0, w, h);
+  c.setTransform(d * k, 0, 0, d * k, d * r.ox + (r.shake ? (Math.random() - .5) * 9 * d : 0), d * r.oy); DRAW[m](c, g, r.f);
+  for (const b of r.bits) { c.fillStyle = b.col; c.fillRect(b.x - b.w / 2, b.y - b.w / 2, b.w, b.w); }
+  for (const t of r.words) { c.globalAlpha = Math.min(1, t.t * 3); c.font = '900 8px system-ui,sans-serif'; c.textAlign = 'center'; c.lineJoin = 'round'; c.lineWidth = 2.2; c.strokeStyle = '#fff'; c.strokeText(t.text, t.x, t.y); c.fillStyle = t.bad ? '#d92525' : '#d9496a'; c.fillText(t.text, t.x, t.y); } c.globalAlpha = 1;
+  c.setTransform(1, 0, 0, 1, 0, 0); for (const p of r.paper) { if (p.y < 0 || p.y > 1) continue; c.save(); c.translate(p.x * w, p.y * h); c.rotate(p.a); c.fillStyle = p.c; c.fillRect(-p.w * d / 2, -p.w * d / 2, p.w * d, p.w * d * .7); c.restore(); }
+  scores();
+}
+const picks = Object.keys(MINIS);
+export const party = picks.map((m, i) => ({
+  id: idOf(m), name: MINIS[m].name, party: true, live: true, total: LEVELS, label: n => `${n}단계`, gold: n => n === LEVELS, thumb: n => gather(n + i * 3, i % 3), icon: () => friend(i % 9 + 1),
+  open: L => open(m, L), leave: close, click(d) { if (d.act === 'go' && r && !r.on) { $('#how').remove(); r.on = true; r.io.taps = []; big('시작!'); play('buy'); } },
+}));
+export function partyIsle() {
+  deeper(); const all = party.reduce((a, g) => a + Object.values(starsOf(g.id)).reduce((x, y) => x + y, 0), 0);
+  app.innerHTML = `${top('파티 섬')}<p class="lead">친구 셋과 겨루는 짧은 게임이에요. 모은 별 ${all}/${party.length * LEVELS * 3}</p><div class="cards">${party.map((g, i) => { const st = starsOf(g.id), n = next(g.id); return `<section class="card mini m${i % 6}"><button class="face" data-play="${g.id}" aria-label="${g.name} ${n}단계 시작">${g.icon()}<b>${g.name}</b><small>${n}단계 시작</small></button><button class="sub" data-list="${g.id}">단계 고르기 ★${Object.values(st).reduce((a, b) => a + b, 0)}</button></section>`; }).join('')}</div>`;
+}
