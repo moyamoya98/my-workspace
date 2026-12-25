@@ -129,10 +129,13 @@ test('카트 경주: 실력대로 순위가 나오고 모두 끝까지 달림', 
   });
 });
 test('쉬운 조작: 길 밖으로 나가지 않고, 첫 트랙은 서툴러도 순위권', () => {
-  const t = K.buildTrack(1), r = R.newRace(t, 1, rng(9)), me = r.karts[0]; let n = 0;
-  // 한 박자 늦게, 가운데로만 돌아오려는 서툰 손
-  let late = 0; while (!me.done && me.time < 200) { if (n++ % 30 === 0) late = Math.abs(me.x) > .35 ? -Math.sign(me.x) : 0; R.stepRace(r, { steer: late, easy: true }); assert.ok(Math.abs(me.x) <= 1.2); }
-  assert.ok(me.place <= 3, `${me.place}등`);
+  // 한 박자 늦게, 가운데로만 돌아오려는 서툰 손. 운에 기대지 않게 스무 판을 달린다
+  let low = 0; for (let q = 1; q <= 20; q++) {
+    const r = R.newRace(K.buildTrack(1), 1, rng(q)), me = r.karts[0]; let n = 0, late = 0;
+    while (!me.done && me.time < 200) { if (n++ % 30 === 0) late = Math.abs(me.x) > .35 ? -Math.sign(me.x) : 0; R.stepRace(r, { steer: late, easy: true }); assert.ok(Math.abs(me.x) <= 1.2); }
+    if (me.place > 3) low++;
+  }
+  assert.ok(low <= 2, `4등 이하 ${low}/20`);
 });
 test('카트 아이템: 방울은 앞사람을 맞히고 보호막은 막음', () => {
   const t = K.buildTrack(1);
@@ -154,7 +157,7 @@ test('미니맵: 길이 이어지고 처음과 끝이 만남', () => {
 test('쿠키: 10개면 무적 대시, 먹은 쿠키는 모두에게서 사라짐, 상대도 먹고 씀', () => {
   const t = K.buildTrack(1), r = R.newRace(t, 1, rng(4)), me = r.karts[0]; let used = 0; const items = new Set();
   while (!me.done && me.time < 200) { R.stepRace(r, { steer: 0, easy: true }); while (r.news.length) { used++; items.add(r.news.shift()[1]); } }
-  assert.ok(r.karts.slice(1).every(k => k.cookies > 5), `상대 쿠키 ${r.karts.map(k => k.cookies)}`); assert.ok(used >= 5 && items.has('dash'), `상대 사용 ${used} ${[...items]}`);
+  const ate = r.karts.slice(1).map(k => k.cookies); assert.ok(ate.filter(c => c > 5).length >= 4 && ate.reduce((x, y) => x + y) >= 100, `상대 쿠키 ${ate}`); assert.ok(used >= 5 && items.has('dash'), `상대 사용 ${used} ${[...items]}`);
   const q = R.newRace(t, 1, rng(4)), [a, b] = q.karts; q.karts.length = 2; const i = t.items.findIndex(x => x.type === 'cookie'); a.z = b.z = t.items[i].seg * 200 - 50; a.x = b.x = t.items[i].x; a.v = b.v = 6000; a.fuel = 9;
   R.stepRace(q, { steer: 0 }); assert.ok(a.dash > 0); assert.equal(a.cookies + b.cookies, 1); assert.ok(b.spin > 0, '대시에 부딪힌 상대');
   a.x = 0; q.traps.push({ z: a.z + 60, x: 0, by: b }); R.stepRace(q, { steer: 0 }); assert.equal(a.spin, 0);

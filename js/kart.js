@@ -47,10 +47,10 @@ export function buildTrack(n) {
     segs.push({ curve: ease(0, curve, k), y: ease(y, y + hill * SEG * .5, t), side: [] });
     if (i === len - 1) y += hill * SEG * .5;
   }
-  const items = []; let lastGift = -200;
+  const items = []; let lastGift = -200, lastPad = -200;
   for (let i = 60; i < segs.length - 20; i += 34 + Math.floor(rnd() * 26)) {
     if (i > 120 && i - lastGift > 260) { lastGift = i; for (const x of [-.6, 0, .6]) items.push({ seg: i, x, type: 'gift' }); }
-    else if (rnd() < .22) items.push({ seg: i, x: (rnd() - .5) * 1.2, type: 'pad' });
+    else if (rnd() < .22 && (n === 1 || i - lastPad > 200)) lastPad = i, items.push({ seg: i, x: (rnd() - .5) * 1.2, type: 'pad' });
     else { const x = (rnd() - .5) * 1.1; for (let k = 0; k < 3; k++) items.push({ seg: i + k * 5, x: x + k * .12 * (rnd() < .5 ? -1 : 1), type: 'cookie' }); }
   }
   for (let i = 4; i < segs.length; i += 5 + Math.floor(rnd() * 6)) segs[i].side.push({ x: (rnd() < .5 ? -1 : 1) * (1.7 + rnd() * 1.8), art: Math.floor(rnd() * 4) });

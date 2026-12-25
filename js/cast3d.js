@@ -48,8 +48,8 @@ export function mochi3d(hat = '', { cape = true, weapon = '' } = {}) {
 export function hold(G, w) { const h = G.userData.hands[1]; if (h.children[1]) h.remove(h.children[1]); if (w) { const o = WEAPON[w](); o.rotation.set(.5, 0, -.35); h.add(o); } }
 // 망토가 바람과 달리기에 펄럭인다
 export function swish(G, t, speed) {
-  const c = G.userData.cape; if (!c) return; const [n, h] = G.userData.capeN, p = c.geometry.attributes.position; let i = 0;
-  for (let v = 0; v <= h; v++) for (let u = 0; u <= n; u++, i++) { const k = v / h, a = (u / n - .5) * (2.1 + k * .5), r = 1.07 + k * (.16 + speed * .85) + Math.sin(a * 3 + t * (5 + speed * 5) + k * 3) * .06 * k; p.setXYZ(i, Math.sin(a) * r * (1 + k * .18), 1.0 - k * (.95 - speed * .5) - Math.abs(u / n - .5) * .9 * (1 - k) + Math.sin(t * (6 + speed * 6) + u * .5) * .05 * k * (1 + speed), -Math.cos(a) * r); }
+  const c = G.userData.cape; if (!c) return; const [n, h] = G.userData.capeN, p = c.geometry.attributes.position, q = G.userData, dt = Math.max(0, Math.min(.1, t - (q.windT ?? t))); q.windT = t; q.wind = (q.wind ?? 0) + dt * (5 + speed * 5); const w = q.wind; let i = 0; // 속도가 변해도 펄럭임이 튀지 않게 바람을 쌓아 간다
+  for (let v = 0; v <= h; v++) for (let u = 0; u <= n; u++, i++) { const k = v / h, a = (u / n - .5) * (2.1 + k * .5), r = 1.07 + k * (.16 + speed * .85) + Math.sin(a * 3 + w + k * 3) * .06 * k; p.setXYZ(i, Math.sin(a) * r * (1 + k * .18), 1.0 - k * (.95 - speed * .5) - Math.abs(u / n - .5) * .9 * (1 - k) + Math.sin(w * 1.2 + u * .5) * .05 * k * (1 + speed), -Math.cos(a) * r); }
   p.needsUpdate = true; c.geometry.computeVertexNormals();
 }
 // 걷기: 폴짝폴짝 눌렸다 늘어난다

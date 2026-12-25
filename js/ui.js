@@ -31,7 +31,8 @@ export const buddy = '<div class="buddy"><span id="face"></span><p id="say" role
 // 안드로이드 뒤로 가기 버튼이 앱을 닫지 않고 처음 화면으로 가게 한다
 export const deeper = () => { if (!history.state?.in) history.pushState({ in: 1 }, ''); scrollTo(0, 0); };
 // 보상과 저장은 바로, 축하 화면은 깨지는 모습을 보여 준 뒤에
-export function finish(id, n, st, d, title, wait = 1100) {
+// more: 결과 화면에 덧붙일 버튼
+export function finish(id, n, st, d, title, wait = 1100, more = '') {
   const stars = starsOf(id), again = !!stars[n], g = games[id];
   const xp = again ? Math.round(d.xp * .3) : d.xp, coins = (again ? Math.round(d.coins * .3) : d.coins) + (st === 3 && !again ? 5 : 0);
   const ups = reward(s, xp, coins);
@@ -41,6 +42,6 @@ export function finish(id, n, st, d, title, wait = 1100) {
   const mark = app.firstElementChild;
   setTimeout(() => {
     if (app.firstElementChild !== mark) return; // 그 사이 다른 화면으로 나갔다
-    confetti(); app.innerHTML = `<section class="hero win">${ups ? `<p class="up">레벨 ${levelOf(s.xp).level} 달성!</p>` : ''}<h1>${title}</h1><div class="photo">${g.thumb(n)}</div><p class="stars" aria-label="별 ${st}개">${[1, 2, 3].map(i => `<i class="${i <= st ? 'won' : ''}">${i <= st ? '★' : '☆'}</i>`).join('')}</p><p><b>경험치 +${xp} · 코인 +${coins}</b></p>${news.map(x => `<p class="news">${x}</p>`).join('')}${n < g.total ? `<button class="main" data-game="${id}" data-stage="${n + 1}">다음 스테이지</button>` : g.live ? '' : '<p>모든 스테이지를 깼어요!</p>'}${g.live ? `<button data-game="${id}" data-stage="${n}">${g.party ? '다시 하기' : '다시 달리기'}</button>` : ''}<button data-go="home">처음 화면</button></section>`;
+    confetti(); app.innerHTML = `<section class="hero win">${ups ? `<p class="up">레벨 ${levelOf(s.xp).level} 달성!</p>` : ''}<h1>${title}</h1><div class="photo">${g.thumb(n)}</div><p class="stars" aria-label="별 ${st}개">${[1, 2, 3].map(i => `<i class="${i <= st ? 'won' : ''}">${i <= st ? '★' : '☆'}</i>`).join('')}</p><p><b>경험치 +${xp} · 코인 +${coins}</b></p>${news.map(x => `<p class="news">${x}</p>`).join('')}${n < g.total ? `<button class="main" data-game="${id}" data-stage="${n + 1}">다음 스테이지</button>` : g.live ? '' : '<p>모든 스테이지를 깼어요!</p>'}${g.live ? `<button data-game="${id}" data-stage="${n}">${g.party ? '다시 하기' : '다시 달리기'}</button>` : ''}${more}<button data-go="home">처음 화면</button></section>`;
   }, wait);
 }

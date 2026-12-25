@@ -201,13 +201,15 @@ const leave = () => close();
 const mode = d => { if (d.act === 'mode' && r) { s.kartPro = !s.kartPro; persist(); openRace(r.cfg); } }; // 조작을 바꾸면 처음부터 다시 달린다
 const map = n => { const h = THEMES[TRACKS[n - 1].theme]; return `<svg class="scene" viewBox="0 0 100 100" role="img" aria-label="${TRACKS[n - 1].name} 지도"><rect width="100" height="100" fill="${h.grass[0]}"/><path d="${mapPath(n)}" fill="none" stroke="#fff" stroke-width="9" stroke-linejoin="round"/><path d="${mapPath(n)}" fill="none" stroke="${h.edge[1]}" stroke-width="4" stroke-linejoin="round"/></svg>`; };
 const dots = n => '●'.repeat(Math.ceil(n / 2));
+// 1등을 놓쳤고 강화할 코인이 있으면 차고로 안내한다
+const tuneUp = place => place > 1 && Object.keys(PARTS).some(k => COST[s.parts[k]] <= s.coins) ? '<button class="party-door" data-go="garage"><b>카트를 강화할 수 있어요!</b><small>차고에서 더 빠르게</small></button>' : '';
 export const testKart = () => r;
 export const kart = {
   id: 'kart', name: '씽씽! 구름 카트', desc: '친구들과 경주해요', total: TRACKS.length, live: true,
   label: n => `${TRACKS[n - 1].name} ${dots(n)}`, gold: () => false, thumb: map, icon: () => ICON,
   open: n => openRace({ track: buildTrack(n), level: n, done(o) {
     const t = TRACKS[n - 1]; record(n, o.time);
-    finish('kart', n, placeStars(o.place), { xp: t.xp, coins: t.coins + Math.min(20, Math.floor(o.cookies / 3)) }, `${o.place}등! ${clock(o.time)}`, PARTY);
+    finish('kart', n, placeStars(o.place), { xp: t.xp, coins: t.coins + Math.min(20, Math.floor(o.cookies / 3)) }, `${o.place}등! ${clock(o.time)}`, PARTY, tuneUp(o.place));
   } }),
   leave, click: mode,
 };

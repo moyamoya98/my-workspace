@@ -4,7 +4,7 @@ export const ITEMS = { rocket: '로켓', jelly: '젤리', bubble: '방울', shie
 const RIVALS = [3, 5, 1, 4, 9]; // 개구리, 고양이, 딸기, 고래, 당근
 export function newRace(track, level = track.n, rnd = Math.random, { up = null, solo = false } = {}) {
   const { base, power, turn } = tuned(up), karts = [{ ...newKart(0), who: 0, top: base, power, turn }];
-  if (!solo) RIVALS.forEach((who, i) => karts.push({ ...newKart([-.55, .55][i % 2]), who, z: 260 * (i + 1), pace: .85 + Math.min(12, level) * .015 + i * .02, skill: .3 + i * .16, lane: (i - 2) * .22, think: 0, goal: null, look: i * .06 }));
+  if (!solo) RIVALS.forEach((who, i) => karts.push({ ...newKart([-.55, .55][i % 2]), who, z: 260 * (i + 1), pace: (track.n === 1 ? .838 : .85) + Math.min(12, level) * .0135 + i * .02, skill: .3 + i * .16, lane: (i - 2) * .22, think: 0, goal: null, look: i * .06 }));
   return { track, karts, traps: [], shots: [], news: [], bag: { now: 0, until: {} }, rnd };
 }
 export const ranking = race => race.karts.slice().sort((a, b) => (a.done && b.done ? a.time - b.time : b.done - a.done) || b.z - a.z);
