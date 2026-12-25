@@ -10,9 +10,10 @@ import blocks from './game-blocks.js';
 import push from './game-push.js';
 import match from './game-match.js';
 import road from './game-road.js';
+import kart from './game-kart.js';
 import { BADGES, award, daily, dayKey, taskText, DAILY_COINS } from './quests.js';
 
-for (const g of [match, friends, blocks, road, jars, push, ice]) games[g.id] = g;
+for (const g of [kart, match, friends, blocks, road, jars, push, ice]) games[g.id] = g;
 const PAGE = 12;
 let active = null, atHome = false, stale = false;
 sound.mute = s.mute;
@@ -54,6 +55,7 @@ function shop() {
   }).join('')}</div>`;
 }
 function start(id, n) {
+  if (games[id].live) { leave(); active = games[id]; return active.open(n); } // 카트처럼 이어하기가 없는 게임
   const c = saved(id);
   if (c && c.n !== n && !confirm(`진행 중인 스테이지 ${c.n}을 그만두고 시작할까요?`)) return;
   if (c?.n !== n) { setSaved(id, games[id].create(n)); persist(); }

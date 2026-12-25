@@ -1,16 +1,8 @@
 // 실제 브라우저에서 한 판을 끝내고, 서버를 끈 뒤에도 열리는지 확인한다.
 import { createRequire } from 'node:module';
-import { createServer } from 'node:http';
-import { readFile } from 'node:fs/promises';
+import { srv, state } from './serve.js';
 import assert from 'node:assert/strict';
 const { chromium } = createRequire(import.meta.url)('playwright');
-const types = { html: 'text/html', js: 'text/javascript', css: 'text/css', png: 'image/png', webmanifest: 'application/manifest+json' };
-let build = 0;
-const srv = createServer(async (q, r) => {
-  let p = new URL(q.url, 'http://x').pathname.slice(1) || 'index.html';
-  try { let b = await readFile(p); if (p === 'sw.js') b = b + `\n// ${build}`; r.setHeader('content-type', types[p.split('.').pop()] || 'text/plain'); r.end(b); } catch { r.statusCode = 404; r.end(); }
-});
-await new Promise(f => srv.listen(0, f));
 const url = `http://localhost:${srv.address().port}/`, shots = process.env.SHOTS;
 const br = await chromium.launch();
 try {
@@ -26,7 +18,7 @@ try {
   await p.click('[data-act=undo]'); assert.equal((await read()).current.cells[i], 0);
   // 자동 업데이트: 게임 중에는 기다렸다가 처음 화면에서 바뀐다
   await p.reload(); await p.waitForSelector('.panel');
-  const update = () => { build++; return p.evaluate(async () => { window.oldPage = 1; await (await navigator.serviceWorker.ready).update(); }).catch(() => {}); };
+  const update = () => { state.build++; return p.evaluate(async () => { window.oldPage = 1; await (await navigator.serviceWorker.ready).update(); }).catch(() => {}); };
   const renewed = () => p.waitForFunction(() => !window.oldPage && document.querySelector('.panel'));
   await update(); await renewed();
   await p.click('[data-play=friends]'); await update(); await p.waitForTimeout(1200);

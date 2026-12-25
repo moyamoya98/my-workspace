@@ -11,6 +11,7 @@ import * as M from '../js/match.js';
 import { ROAD_STAGES, makeRoad, finished, beside } from '../js/road.js';
 import { daily, advance, award, BADGES } from '../js/quests.js';
 import { rng } from '../js/puzzle.js';
+import * as K from '../js/kart.js';
 import { fresh, levelOf, load, save, reward, need } from '../js/state.js';
 test('300개 스테이지: 해답이 하나이고 찍지 않아도 풀림', () => {
   for (let n = 1; n <= STAGES; n++) {
@@ -100,4 +101,11 @@ test('매일 도전과 업적은 한 번만 보상', () => {
   for (let n = 1; n < 6; n++) s.stars[n] = 3;
   const c = s.coins, got = award(s); assert.ok(got.some(b => b.id === 'clear0')); assert.equal(s.coins, c + got.reduce((a, b) => a + b.coins, 0)); assert.equal(award(s).length, 0);
   assert.equal(new Set(BADGES.map(b => b.id)).size, BADGES.length);
+});
+test('카트: 잘 몰수록 빠르고, 가만히 있어도 완주함', () => {
+  K.TRACKS.forEach((_, i) => {
+    const t = K.buildTrack(i + 1), run = f => { const k = K.newKart(); while (!k.done && k.time < 400) K.stepKart(k, f(k), t); return k.time; };
+    const best = run(k => K.autopilot(k, t, 1)), plain = run(k => K.autopilot(k, t, 0)), idle = run(() => ({ steer: 0 }));
+    assert.ok(best < plain && plain < idle && idle < 300, `${best} ${plain} ${idle}`); assert.equal(K.kartStars(t, best), 3); assert.equal(K.kartStars(t, idle), 1);
+  });
 });
