@@ -1,8 +1,11 @@
 // 어드벤처 규칙: 능력치, 장비, 이야기, 싸움. 그리기와 완전히 나뉘어 있어 자동으로 시험할 수 있다
 import { rng } from './puzzle.js';
-import { CHAPTERS, ITEMS, NAMES } from './tale.js';
-import { asleep, cast, freshPower, hint, morph, react, tick, useTool } from './power.js';
-export { CHAPTERS, ITEMS, NAMES };
+import { CHAPTERS, ITEMS as ITEMS1, NAMES as NAMES1 } from './tale.js';
+import { CHAPTERS2, ITEMS2, NAMES2 } from './tale2.js';
+import { POWERS, TOOLS, TOOL_MAX, asleep, awaken, cast, freshPower, hint, morph, react, stock, tick, useTool } from './power.js';
+// 1~5장은 첫 번째 이야기, 6~10장은 두 번째 이야기. 규칙은 함께 쓴다
+export const ITEMS = { ...ITEMS1, ...ITEMS2 }, NAMES = { ...NAMES1, ...NAMES2 }, ALL = [...CHAPTERS, ...CHAPTERS2], volOf = ch => ch > CHAPTERS.length ? 2 : 1, part = ch => (ch - 1) % 5 + 1;
+export { CHAPTERS, CHAPTERS2 };
 export const STEP = 1 / 60;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 export const expNeed = n => Math.round(60 + (n - 1) * 45 + (n - 1) ** 2 * 5); // 한 장에 두세 레벨씩 오른다
@@ -22,7 +25,7 @@ export const SKILLS = { nova: ['별똥별 팡', 1, '주변을 한 번에 팡!'],
 // 별빛 탑에서 층마다 고르는 축복
 export const BLESS = { atk: ['튼튼 주먹', '힘 +20%'], hp: ['폭신한 떡살', '체력 +15%, 그만큼 회복'], fast: ['재빠른 손', '공격이 10% 빨라져요'], crit: ['반짝 행운', '크게 맞힐 확률 +10%'], leech: ['달콤한 한입', '때릴 때마다 체력 조금 회복'], star: ['별 주머니', '별 기술이 30% 빨리 차요'], def: ['말랑 갑옷', '받는 피해 -7%'], heal: ['딸기 우유', '체력 60% 회복'] };
 export const MARKS = [4, 20, 80]; // 도감 별을 받는 수
-export const marksOf = p => Object.entries(p.kills).reduce((a, [k, n]) => a + (FOES[k][6] ? [1, 5, 15] : MARKS).filter(m => n >= m).length, 0);
+export const marksOf = p => Object.entries(p.kills).reduce((a, [k, n]) => a + (KIND[k][6] ? [1, 5, 15] : MARKS).filter(m => n >= m).length, 0);
 export function stats(p) {
   const g = k => { const id = p.wear[k]; return id ? GEAR[id][2] * 2 + (p.up[id] || 0) : 0; };
   const m = marksOf(p); return { hp: 60 + p.lv * 14 + g('coat') * 12 + m * 4, atk: 7 + p.lv * 2.2 + g('weapon') * 3 + m * .7, def: p.lv * .5 + g('charm') * 1.3, star: 1 + g('charm') * .06 };
@@ -30,7 +33,7 @@ export function stats(p) {
 export const freshHero = () => ({ lv: 1, xp: 0, candy: 0, wear: { weapon: 'stick', coat: '', charm: '' }, own: ['stick'], up: {}, ch: 1, step: 0, done: {}, open: {}, pieces: 0, skill: 'nova', kills: {}, favors: 0, tower: 0, bag: [], book: 2, film: false });
 
 // 2편의 모찌: 별나무에 힘을 나눠 주어 처음부터 다시 자란다. 1편을 끝냈으면 별사탕을 들고 시작한다
-export const freshHero2 = p => ({ ...freshHero(), ...freshPower(), vol: 2, candy: p?.done?.[5] ? 200 : 0 });
+export const freshHero2 = p => ({ ...freshHero(), ...freshPower(), vol: 2, ch: 6, candy: p?.done?.[5] ? 200 : 0 });
 
 // 말썽꾸러기들: [이름, 체력, 힘, 빠르기, 크기, 경험치]
 export const FOES = {
@@ -38,13 +41,20 @@ export const FOES = {
   snowman: ['심술 눈사람', 95, 19, 2.3, .8, 23], jelly3: ['얼음 젤리', 85, 18, 2.7, .8, 21], crab: ['노을 게', 125, 23, 3, .9, 29], jelly4: ['귤 젤리', 115, 21, 2.8, .8, 26], jelly5: ['별밤 젤리', 150, 26, 3, .8, 34],
   king: ['왕젤리', 300, 13, 2.3, 2, 70, 'boss'], mushking: ['버섯 대왕', 720, 19, 2.4, 2, 140, 'boss'], snowking: ['눈사람 대왕', 1250, 25, 2.5, 2, 220, 'boss'], crabking: ['노을 게 대왕', 1900, 31, 2.9, 2.2, 320, 'boss'], storm: ['먹구름 대장', 2900, 37, 3, 2.2, 500, 'boss'],
 };
+// 2편의 적: 맨 뒤는 약한 맛. 장마다 새로 깨어난 힘이 잘 듣는다
+export const FOES2 = {
+  shade: ['그림자 졸병', 30, 8, 2.4, .75, 8, '', 'fire'], gourd: ['꼬마 호박', 44, 10, 2.2, .8, 11, '', 'fire'], cactus: ['꼬마 선인장', 62, 13, 2.2, .8, 15, '', 'bolt'], mole: ['모래 두더지', 54, 14, 3, .75, 15, '', 'bolt'],
+  bat: ['수정 박쥐', 66, 16, 3.3, .7, 18, '', 'frost'], gem: ['수정 돌이', 120, 18, 1.9, .9, 24, '', 'frost'], cog: ['태엽 병정', 120, 21, 2.6, .8, 27, '', 'wind'], kite: ['연 도깨비', 98, 22, 3.2, .75, 26, '', 'wind'], knight: ['그림자 기사', 180, 26, 2.6, .9, 36, '', 'moon'], wisp: ['도깨비 등불', 130, 27, 3.1, .75, 32, '', 'moon'],
+  pumpking: ['호박 기사', 420, 13, 2.4, 2, 90, 'boss', 'fire'], cactking: ['선인장 장군', 900, 19, 2.4, 2, 170, 'boss', 'bolt'], golem: ['수정 거인', 1500, 25, 2.2, 2.2, 260, 'boss', 'frost'], clockowl: ['태엽 부엉이', 2200, 31, 2.9, 2, 360, 'boss', 'wind'], geumeum: ['그믐 마왕', 3400, 37, 3, 2.1, 560, 'boss', 'moon'],
+};
+export const KIND = { ...FOES, ...FOES2 };
 // 섬 모양: 남쪽 마을에서 북쪽 대장 언덕까지 길을 따라 이어진다
 export function world(ch) {
   const r = rng(ch * 977 + 5), blobs = [[0, 0, 12]], route = [[0, 7], [0, 0]]; let x = 0, z = 0;
   for (let i = 0; i < 4; i++) { x += (i % 2 ? -1 : 1) * (ch % 2 ? 1 : -1) * (4 + r() * 4); z -= 16 + r() * 3; blobs.push([x, z, 9.5 + r() * 2.5]); route.push([x * .75, z + 5], [x, z]); }
   x *= .5; z -= 21; blobs.push([x, z, 13]); route.push([x, z + 9], [x, z]);
   const boss = { x, z }, field = (a, b) => { let s = 0; for (const [u, v, q] of blobs) s += Math.exp((q - Math.hypot(a - u, b - v)) * .55); return Math.log(s) / .55; };
-  const open = i => blobs[i], homes = [[-6.3, -3.2, .75], [6.4, -2.4, -.75], [-6.6, 4.2, 1.2]], cast = CHAPTERS[ch - 1].cast, used = {}, pals = Object.fromEntries(Object.entries(cast).map(([k, i]) => { const [a, b] = blobs[i], n = used[i] = (used[i] || 0) + 1, s = (i + n + ch) % 2 ? 1 : -1; return [k, i ? { x: a + s * 3.1, z: b + 1.5 } : { x: s * 2.9, z: -1.5 - n * 1.3 }]; }));
+  const open = i => blobs[i], homes = [[-6.3, -3.2, .75], [6.4, -2.4, -.75], [-6.6, 4.2, 1.2]], cast = ALL[ch - 1].cast, used = {}, pals = Object.fromEntries(Object.entries(cast).map(([k, i]) => { const [a, b] = blobs[i], n = used[i] = (used[i] || 0) + 1, s = (i + n + ch) % 2 ? 1 : -1; return [k, i ? { x: a + s * 3.1, z: b + 1.5 } : { x: s * 2.9, z: -1.5 - n * 1.3 }]; }));
   const chests = [1, 2, 3, 4].map(i => { const [a, b, q] = open(i), s = r() < .5 ? -1 : 1; return { x: a + s * q * .72, z: b + (r() - .5) * 5, id: i }; });
   const walls = homes.map(([a, b]) => ({ x: a, z: b, r: 1.9 })); chests.forEach(c => walls.push({ x: c.x, z: c.z, r: .7 }));
   const spots = blobs.map(([a, b, q], i) => { const n = Object.values(cast).includes(i) ? Object.entries(cast).find(([, v]) => v === i)[0] : null, s = n && pals[n].x > a ? -1 : 1; return { x: a + s * 3.6, z: b - 3 }; });
@@ -54,21 +64,25 @@ const roomFor = (g, k) => { const [x, z, q] = g.w.blobs[1 + k % 4]; for (let i =
 const off = (w, x, z) => { let d = 99; for (let i = 1; i < w.route.length; i++) { const [a, b] = w.route[i - 1], [c, e] = w.route[i], u = c - a, v = e - b, k = clamp(((x - a) * u + (z - b) * v) / (u * u + v * v), 0, 1); d = Math.min(d, Math.hypot(x - a - u * k, z - b - v * k)); } return d; };
 function wild(g, zone) { let best = null, far = -1; for (let i = 0; i < 14; i++) { const p = roomFor(g, zone - 1), d = Math.min(off(g.w, p.x, p.z), ...Object.values(g.w.pals).map(q => dist(q, p) * .8)); if (d > far) { far = d; best = p; } } return best; }
 function candyAt(g, zone, i) { const [a, b] = g.w.blobs[zone], [c, e] = g.w.blobs[zone - 1], k = g.rnd(); g.drops.push({ kind: 'candy', x: c + (a - c) * k + (g.rnd() - .5) * 5, z: e + (b - e) * k + (g.rnd() - .5) * 2, vx: 0, vz: 0, t: 1, stay: true, id: ID++ }); }
-export const stepOf = g => g.tower ? null : CHAPTERS[g.ch - 1].steps[g.p.step];
+export const stepOf = g => g.tower ? null : ALL[g.ch - 1].steps[g.p.step];
+// 장의 마지막 이야기는 대장 언덕에서 듣는다
+export const atEnd = (g, q) => q?.kind === 'talk' && q.who === 'star' && q === ALL[g.ch - 1].steps.at(-1);
 let ID = 1;
-function foe(g, kind, x, z) { const [, life, power, spd, r, xp, boss] = FOES[kind], hard = 1 + (g.ch - 1) * .25, hp = life * hard * (g.tower ? boss ? .62 : .8 : boss ? [0, .62, .56, .46, .32, .28][g.ch] : [0, .8, .7, .6, .45, .4][g.ch]), atk = power * (1 + (g.ch - 1) * .22), m = 1 + (g.again ? .8 : 0); return { id: ID++, kind, x, z, hx: x, hz: z, dir: g.rnd() * 6, hp: hp * m, max: hp * m, atk: atk * m, spd, r, xp, boss: !!boss, st: 'idle', t: g.rnd() * 2, hurt: 0, kx: 0, kz: 0, turn: 0 }; }
+function foe(g, kind, x, z) { const [, life, power, spd, r, xp, boss, weak] = KIND[kind], two = volOf(g.ch) === 2, hard = 1 + (g.ch - 1) * .25, n2 = part(g.ch) - 1, hp = two ? life * (boss ? [4.5, 6, 7.5, 8, 9] : [1.8, 2.3, 2.8, 3.2, 3.6])[n2] : life * hard * (g.tower ? boss ? .62 : .8 : boss ? [0, .62, .56, .46, .32, .28][g.ch] : [0, .8, .7, .6, .45, .4][g.ch]), atk = two ? power * (boss ? [1.3, 1.7, 2, 2.3, 2.6] : [1.2, 1.6, 2, 2.3, 2.6])[n2] : power * (1 + (g.ch - 1) * .22), m = 1 + (g.again ? .8 : 0); return { id: ID++, kind, x, z, hx: x, hz: z, dir: g.rnd() * 6, hp: hp * m, max: hp * m, atk: atk * m, spd, r, xp, weak, boss: !!boss, st: 'idle', t: g.rnd() * 2, hurt: 0, kx: 0, kz: 0, turn: 0 }; }
 export function newQuest(p, ch = p.ch, rnd = Math.random) {
   const s = stats(p), g = { p, ch, rnd, w: world(ch), again: ch < p.ch || p.done[ch], t: 0, out: [], foes: [], drops: [], finds: [], marks: [], zoneT: 0, hero: { x: 0, z: 5, dir: Math.PI, hp: s.hp, max: s.hp, atk: 0, combo: 0, comboT: 0, inv: 0, star: 0, v: 0, r: .6, kx: 0, kz: 0, cd: {}, toolT: 0 }, zones: [], have: 0, talk: false, buff: {} };
   if (g.again && ch !== p.ch) g.free = true; // 지난 지역은 자유롭게 놀며 레벨을 올린다
   // 말썽꾸러기는 길에서 떨어진 풀숲에 조금만 산다. 피해 가도 된다
-  CHAPTERS[ch - 1].foes.forEach((k, j) => { for (let i = 0; i < 2; i++) { const q = wild(g, 1 + i * 2 + j); g.foes.push(foe(g, k, q.x, q.z)); } });
+  ALL[ch - 1].foes.forEach((k, j) => { for (let i = 0; i < 2; i++) { const q = wild(g, 1 + i * 2 + j); g.foes.push(foe(g, k, q.x, q.z)); } });
   for (let i = 0; i < 34; i++) candyAt(g, 1 + (i % 4), i);
   enter(g); return g;
 }
 function enter(g) {
-  g.have = 0; g.finds = []; g.look = null; if (g.free) return; const q = stepOf(g), all = CHAPTERS[g.ch - 1].steps; if (!q) return; const back = all.slice(0, g.p.step).reverse().find(o => o.kind === 'talk'), home = Math.max(1, CHAPTERS[g.ch - 1].cast[back?.who] ?? 1);
+  g.have = 0; g.finds = []; g.look = g.gate = g.wave = null; if (g.free) return; const q = stepOf(g), all = ALL[g.ch - 1].steps; if (!q) return; const back = all.slice(0, g.p.step).reverse().find(o => o.kind === 'talk'), home = Math.max(1, ALL[g.ch - 1].cast[back?.who] ?? 1);
   if (q.kind === 'find') for (let i = 0; i < q.n + 2; i++) g.finds.push({ ...roomFor(g, home - 1 + i % 2), id: ID++ });
-  if (q.kind === 'look') g.look = { ...g.w.spots[q.zone], thing: q.thing };
+  if (q.kind === 'look' || q.kind === 'wake') g.look = { ...g.w.spots[q.zone], thing: q.thing ?? 'moonstone' };
+  if (q.kind === 'gate') { const [x, z] = g.w.blobs[q.zone]; g.gate = { x, z: z - 4, thing: q.thing, power: q.power }; }
+  if (q.kind === 'wave') { const [x, z] = g.w.blobs[q.zone]; g.wave = { x, z, n: -1, all: q.waves.length }; }
   if (q.kind === 'buy' && g.p.bag.includes(q.item)) return next(g);
   if (q.kind === 'buy') for (let i = g.p.candy; i < ITEMS[q.item][1] + 5; i++) candyAt(g, 2 + i % 3, i);
   if (q.kind === 'boss') g.foes.push(foe(g, q.foe, g.w.boss.x, g.w.boss.z));
@@ -83,22 +97,23 @@ export function newTower(p, floor = 1, rnd = Math.random) {
 export const scene = floor => (Math.floor((floor - 1) / 10) % CHAPTERS.length) + 1;
 export function bless(g, id) { const b = g.buff, h = g.hero; b[id] = (b[id] || 0) + 1; if (id === 'hp') { h.max = Math.round(h.max * 1.15); h.hp = Math.min(h.max, h.hp + h.max * .2); } if (id === 'heal') h.hp = Math.min(h.max, h.hp + h.max * .6); }
 export function climb(g) {
-  g.floor++; g.ch = scene(g.floor); g.talk = false; g.pick = null; g.marks = []; g.foes = []; const f = g.floor, c = CHAPTERS[g.ch - 1], big = f % 5 === 0, n = big ? 1 : Math.min(9, 3 + Math.floor((f % 10) * .5) + Math.floor(f / 10)), life = 26 * 1.14 ** f, power = 9 * 1.125 ** f;
+  g.floor++; g.ch = scene(g.floor); g.talk = false; g.pick = null; g.marks = []; g.foes = []; const f = g.floor, c = ALL[g.ch - 1], big = f % 5 === 0, n = big ? 1 : Math.min(9, 3 + Math.floor((f % 10) * .5) + Math.floor(f / 10)), life = 26 * 1.14 ** f, power = 9 * 1.125 ** f;
   for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + (i - (n - 1) / 2) * .55, o = foe(g, big ? c.steps.find(q => q.kind === 'boss').foe : c.foes[i % 2], big ? 0 : Math.cos(a) * 9, big ? -6 : Math.sin(a) * 9); o.hp = o.max = life * (big ? 9 : i % 2 ? 1.3 : 1); o.atk = power * (big ? 1.35 : i % 2 ? 1.2 : 1); o.xp = Math.round((4 + f * .8) * (big ? 7 : 1)); o.awake = !big; g.foes.push(o); }
 }
 // 부탁: 이야기를 끝낸 섬에서 친구들이 계속 부탁을 한다
 const ASK = { cat: '있지, 부탁이 하나 있는데… 들어줄래?', berry: '소풍 준비를 하는데 도와줄 수 있어?', frog: '노래 연습을 하느라 바빠서 그런데, 개굴.', owl: '작은 별지기야, 섬을 조금만 더 지켜 주렴.' };
 function asker(g) { const k = Object.keys(g.w.pals).filter(q => q !== 'snail'); return k.length ? k[g.p.favors % k.length] : null; }
 export function favor(g) {
-  const c = CHAPTERS[g.ch - 1], who = asker(g), k = ['find', 'visit', 'find', 'beat'][g.p.favors % 4], pals = Object.keys(g.w.pals).filter(q => q !== who), to = pals[(g.p.favors * 3 + 1) % pals.length], n = k === 'beat' ? 3 : k === 'visit' ? 1 : 5; g.talk = false;
-  g.side = { kind: k, foe: c.foes[g.p.favors % 2], n, have: 0, who, to, text: { find: '떨어뜨린 별가루 찾아 주기', visit: `${NAMES[to]}에게 편지 전하기`, beat: `${FOES[c.foes[g.p.favors % 2]][0]} 달래기` }[k] };
+  const c = ALL[g.ch - 1], who = asker(g), k = ['find', 'visit', 'find', 'beat'][g.p.favors % 4], pals = Object.keys(g.w.pals).filter(q => q !== who), to = pals[(g.p.favors * 3 + 1) % pals.length], n = k === 'beat' ? 3 : k === 'visit' ? 1 : 5; g.talk = false;
+  g.side = { kind: k, foe: c.foes[g.p.favors % 2], n, have: 0, who, to, text: { find: '떨어뜨린 별가루 찾아 주기', visit: `${NAMES[to]}에게 편지 전하기`, beat: `${KIND[c.foes[g.p.favors % 2]][0]} 달래기` }[k] };
   if (k === 'find') for (let i = 0; i < n + 1; i++) g.finds.push({ ...roomFor(g, i), id: ID++ }); g.out.push({ e: 'side' });
 }
-function favorDone(g) { const p = g.p, n = 20 + g.ch * 12 + Math.min(40, p.favors * 2); p.favors++; p.candy += n; g.side = null; g.finds = []; gain(g, 30 + g.ch * 24 + p.lv * 3); g.out.push({ e: 'favor', n }); }
+function favorDone(g) { const p = g.p, n = 20 + part(g.ch) * 12 + Math.min(40, p.favors * 2); p.favors++; p.candy += n; g.side = null; g.finds = []; gain(g, 30 + part(g.ch) * 24 + p.lv * 3); g.out.push({ e: 'favor', n }); }
 // 가게. 이야기 물건은 가방에, 간식은 바로 먹고, 장비는 바로 입는다
-export const priceOf = id => ITEMS[id]?.[1] ?? GEAR[id][2] * 70;
+export const priceOf = id => ITEMS[id]?.[1] ?? TOOLS[id]?.[1] ?? GEAR[id][2] * 70;
 export function buy(g, id) {
-  const p = g.p, n = priceOf(id); if (p.candy < n || p.own.includes(id) || p.bag.includes(id)) return false; p.candy -= n;
+  const p = g.p, n = priceOf(id); if (p.candy < n || p.own.includes(id) || p.bag.includes(id) || (TOOLS[id] && p.pack[id] >= TOOL_MAX)) return false; p.candy -= n;
+  if (TOOLS[id]) { stock(p, id); return true; }
   if (id === 'milk') g.hero.hp = g.hero.max; else if (GEAR[id]) earn(p, id); else p.bag.push(id); return true;
 }
 // 대화나 가게를 닫은 뒤 이야기를 이어간다
@@ -108,7 +123,7 @@ export function answer(g) {
 // 지금 가야 할 곳. 화면의 화살표가 이쪽을 가리킨다
 export function goal(g) {
   if (g.tower) return null; const q = g.free ? g.side ?? { kind: 'talk', who: asker(g) } : stepOf(g); if (!q) return null; const near = l => l.slice().sort((a, b) => dist(a, g.hero) - dist(b, g.hero))[0] ?? null;
-  if (q.kind === 'visit') return g.w.pals[q.to]; if (q.kind === 'look') return g.look; if (q.kind === 'buy') return g.w.pals.snail; if (q.kind === 'talk') return q.who === 'star' ? g.w.boss : g.w.pals[q.who]; if (q.kind === 'find') return near(g.finds); return near(g.foes.filter(f => f.kind === q.foe && f.hp > 0));
+  if (q.kind === 'visit') return g.w.pals[q.to]; if (q.kind === 'look' || q.kind === 'wake') return g.look; if (q.kind === 'gate') return g.gate; if (q.kind === 'wave') return near(g.foes.filter(f => f.wave && f.hp > 0)) ?? g.wave; if (q.kind === 'buy') return g.w.pals.snail; if (q.kind === 'talk') return atEnd(g, q) ? g.w.boss : g.w.pals[q.who]; if (q.kind === 'find') return near(g.finds); return near(g.foes.filter(f => f.kind === q.foe && f.hp > 0));
 }
 function gain(g, n) { const p = g.p; p.xp += n; while (p.xp >= expNeed(p.lv)) { p.xp -= expNeed(p.lv); p.lv++; if (p.vol === 2) p.orbs++; const s = stats(p); g.hero.max = s.hp; g.hero.hp = s.hp; g.out.push({ e: 'level', lv: p.lv }); } }
 export function earn(p, id) { if (p.own.includes(id)) { p.candy += 40; return false; } p.own.push(id); const [slot, , rank] = GEAR[id], now = p.wear[slot]; if (!now || GEAR[now][2] < rank) p.wear[slot] = id; return true; }
@@ -116,8 +131,10 @@ export function earn(p, id) { if (p.own.includes(id)) { p.candy += 40; return fa
 export function next(g) {
   const q = stepOf(g), p = g.p; if (!q || g.free) return; g.talk = false;
   if (q.gift) { earn(p, q.gift); g.out.push({ e: 'gear', id: q.gift }); }
-  gain(g, 24 + g.ch * 24); p.candy += 4 + g.ch * 2; p.step++; g.out.push({ e: 'step' });
-  if (p.step >= CHAPTERS[g.ch - 1].steps.length) { p.done[g.ch] = true; p.pieces = Math.max(p.pieces, g.ch); g.out.push({ e: 'chapter', ch: g.ch }); if (g.ch < CHAPTERS.length) { p.ch = g.ch + 1; p.step = 0; } g.free = true; return; }
+  if (q.kind === 'wake') { awaken(p, q.power); if (!p.slots.includes(q.power)) p.slots[2] = q.power; g.hero.taste = q.power; g.hero.star = 1; g.hero.cd[q.power] = 0; g.out.push({ e: 'awaken', k: q.power }); }
+  if (q.kind === 'boss' && p.vol === 2) p.orbs += 2;
+  const c = part(g.ch); gain(g, 24 + c * 24); p.candy += 4 + c * 2; p.step++; g.out.push({ e: 'step' });
+  if (p.step >= ALL[g.ch - 1].steps.length) { p.done[g.ch] = true; p.pieces = Math.max(p.pieces, c); g.out.push({ e: 'chapter', ch: g.ch }); if (c < 5) { p.ch = g.ch + 1; p.step = 0; } g.free = true; return; }
   enter(g);
 }
 function strike(g, f, power, stop = true, el = '') {
@@ -128,10 +145,19 @@ function strike(g, f, power, stop = true, el = '') {
   if (b.leech) g.hero.hp = Math.min(g.hero.max, g.hero.hp + g.hero.max * .003 * Math.min(4, b.leech));
   if (f.hp > 0 || f.gone > 0) return; f.gone = f.boss || g.tower ? 1e9 : 11; const k = g.p.kills, was = marksOf(g.p); k[f.kind] = (k[f.kind] || 0) + 1; if (marksOf(g.p) > was) g.out.push({ e: 'mark', kind: f.kind }); const c = f.boss ? 14 : 1 + (g.rnd() < .5); for (let i = 0; i < c; i++) g.drops.push({ kind: 'candy', x: f.x, z: f.z, vx: (g.rnd() - .5) * 7, vz: (g.rnd() - .5) * 7, t: 0, id: ID++ });
   if (g.rnd() < .22) g.drops.push({ kind: 'heart', x: f.x, z: f.z, vx: 1, vz: -1, t: 0, id: ID++ }); g.out.push({ e: 'pop', id: f.id, x: f.x, z: f.z, boss: f.boss, kind: f.kind }); gain(g, f.xp);
+  if (f.wave) { if (!g.foes.some(o => o.wave && o.hp > 0)) wave(g); return; }
   if (g.tower) { if (!g.foes.some(o => o.hp > 0)) { g.marks = []; g.p.tower = Math.max(g.p.tower, g.floor); g.p.candy += 8 + g.floor * 2; gain(g, 10 + g.floor * 2); g.hero.hp = Math.min(g.hero.max, g.hero.hp + g.hero.max * .12); g.over = 1; } return; }
   if (g.side?.kind === 'beat' && g.side.foe === f.kind) { g.side.have++; g.out.push({ e: 'count' }); if (g.side.have >= g.side.n) favorDone(g); return; }
   const q = g.free ? null : stepOf(g); if (q && q.foe === f.kind) { g.have++; g.out.push({ e: 'count' }); if (q.kind === 'boss') { g.foes = g.foes.filter(o => o === f || !o.pet); next(g); } else if (g.have >= q.n) next(g); }
 }
+// 몰려오는 그림자: 한 무리를 물리치면 다음 무리가 온다
+function wave(g) {
+  const q = stepOf(g), w = g.wave; if (!w) return; if (++w.n >= q.waves.length) { g.wave = null; g.foes = g.foes.filter(o => !o.wave || o.hp <= 0); return next(g); }
+  const [kind, n] = q.waves[w.n]; g.out.push({ e: 'wave', n: w.n + 1, all: q.waves.length }); if (w.n) { g.drops.push({ kind: 'heart', x: g.hero.x, z: g.hero.z - 2, vx: 0, vz: 0, t: 0, id: ID++ }); }
+  for (let i = 0; i < n; i++) { const a = i / n * 6.28 + w.n, o = foe(g, kind, w.x + Math.cos(a) * 6, w.z + Math.sin(a) * 6); keep(g, o); o.hx = o.x; o.hz = o.z; o.pet = o.wave = o.awake = true; o.t = .8 + i * .3; o.born = .5; g.foes.push(o); g.out.push({ e: 'born', id: o.id }); }
+}
+// 새 힘으로 길을 연다
+function open(g, q) { g.hero.cd[q.power] = 1; g.gate.t = 0; g.out.push({ e: 'gate', k: q.power, thing: q.thing, x: g.gate.x, z: g.gate.z, text: q.done }); next(g); }
 function hurtHero(g, n, from) { const h = g.hero; if (h.inv > 0 || h.hp <= 0) return; if (h.guard > 0) { h.guard--; h.inv = .7; g.out.push({ e: 'guard', x: h.x, z: h.z, left: h.guard }); return; } const d = Math.max(1, Math.round(n * 40 / (40 + stats(g.p).def * 4) * .93 ** (g.buff.def || 0))), l = dist(h, from) || 1; h.hp -= d; h.inv = 1; h.kx = (h.x - from.x) / l * 9; h.kz = (h.z - from.z) / l * 9; g.out.push({ e: 'ouch', n: d, x: h.x, z: h.z }); if (h.hp <= 0) { h.hp = 0; g.out.push({ e: 'faint' }); h.down = 2.2; } }
 const slide = (g, o, dt) => { o.x += o.kx * dt; o.z += o.kz * dt; const k = Math.exp(-7 * dt); o.kx *= k; o.kz *= k; keep(g, o); };
 // 섬 밖으로 나가거나 집을 뚫지 않게 한다
@@ -142,6 +168,7 @@ export function step(g, io, dt = STEP) {
   if (g.over && (g.over -= dt) <= 0) { g.over = 0; g.talk = true; const l = Object.keys(BLESS), a = []; while (a.length < 3) { const k = l[Math.floor(g.rnd() * l.length)]; if (!a.includes(k)) a.push(k); } g.pick = a; g.out.push({ e: 'floor', n: g.floor }); return; }
   if (h.down > 0) { if ((h.down -= dt) <= 0) { if (g.tower) { h.down = 0; g.talk = true; g.out.push({ e: 'fall', n: g.floor }); return; } h.x = 0; h.z = 5; h.hp = h.max; h.inv = 2; g.marks = []; g.foes.forEach(f => { f.st = 'idle'; f.awake = false; f.x = f.hx; f.z = f.hz; if (f.boss && f.hp > 0) f.hp = f.max; }); g.out.push({ e: 'wake' }); } return; }
   h.inv = Math.max(0, h.inv - dt); h.atk = Math.max(0, h.atk - dt); if ((h.comboT -= dt) <= 0) h.combo = 0;
+  { const q = stepOf(g); if (q?.kind === 'wave' && g.wave?.n < 0 && dist(g.wave, h) < 7) wave(g); if (q?.kind === 'gate' && io.skill && g.p.slots[io.skill - 1] === q.power && dist(g.gate, h) < 5) { open(g, q); io.skill = 0; } }
   const hit2 = (f, k, stop, el) => strike(g, f, k, stop, el); if (g.p.vol === 2) { if (io.skill) cast(g, g.p.slots[io.skill - 1], hit2); if (io.tool) useTool(g, hit2); if (io.star) morph(g); tick(g, dt, hit2); }
   const m = h.roll ? 0 : Math.min(1, Math.hypot(io.x, io.z)), slow = h.atk > .12 ? .35 : 1; h.v += (m * slow - h.v) * Math.min(1, dt * 12);
   if (m > .1) { const a = Math.atan2(io.x, io.z); let d = a - h.dir; d = Math.atan2(Math.sin(d), Math.cos(d)); h.dir += d * Math.min(1, dt * 14); h.x += io.x * 6.4 * slow * dt; h.z += io.z * 6.4 * slow * dt; }
@@ -165,21 +192,22 @@ export function step(g, io, dt = STEP) {
   g.drops = g.drops.filter(d => { d.t += dt; const l = dist(d, h); if (d.t < .45) { d.x += d.vx * dt; d.z += d.vz * dt; } else if (l < 4.5) { const v = Math.min(l, 13 * dt); d.x += (h.x - d.x) / (l || 1) * v; d.z += (h.z - d.z) / (l || 1) * v; } if (d.t > .45 && l < .8) { if (d.kind === 'candy') g.p.candy++; else h.hp = Math.min(h.max, h.hp + h.max * .25); g.out.push({ e: 'pick', kind: d.kind }); return false; } return d.stay || d.t < 40; });
   const q = g.free ? g.side : stepOf(g);
   if (q?.kind === 'find') { const i = g.finds.findIndex(f => dist(f, h) < 1.3); if (i >= 0) { g.finds.splice(i, 1); if (g.side) g.side.have++; else g.have++; g.out.push({ e: 'found' }); if (g.side ? g.side.have >= q.n : g.have >= q.n) g.side ? favorDone(g) : next(g); } }
-  for (const c of g.w.chests) { const key = `${g.ch}-${c.id}`; if (!g.p.open[key] && dist(c, h) < 1.9) { g.p.open[key] = true; const list = CHAPTERS[g.ch - 1].prize, id = list[c.id - 1]; const n = 20 + g.ch * 12; g.p.candy += n; g.out.push({ e: 'chest', id: c.id, x: c.x, z: c.z, n }); if (id) { earn(g.p, id); g.out.push({ e: 'gear', id }); } } }
+  for (const c of g.w.chests) { const key = `${g.ch}-${c.id}`; if (!g.p.open[key] && dist(c, h) < 1.9) { g.p.open[key] = true; const list = ALL[g.ch - 1].prize, id = list[c.id - 1]; const n = 20 + part(g.ch) * 12; g.p.candy += n; if (g.p.vol === 2) for (const k of ['bomb', 'nectar']) stock(g.p, k); g.out.push({ e: 'chest', id: c.id, x: c.x, z: c.z, n }); if (id) { earn(g.p, id); g.out.push({ e: 'gear', id }); } } }
   // 말 걸기, 살펴보기, 가게
   g.near = null; if (g.tower) return; const say = (who, lines, after) => { g.talk = true; g.after = after; g.out.push({ e: 'talk', who, lines, after }); }, go = io.talk || io.hit;
-  if (q?.kind === 'look' && dist(g.look, h) < 2.6) { g.near = 'look'; if (go) say('hero', q.lines, 'next'); return; }
-  if (q?.kind === 'talk' && q.who === 'star' && dist(g.w.boss, h) < 3.4) { g.near = 'star'; if (go) say('star', q.lines, 'next'); return; }
+  if (q?.kind === 'gate' && dist(g.gate, h) < 3.4) { g.near = 'gate'; if (go) open(g, q); return; }
+  if ((q?.kind === 'look' || q?.kind === 'wake') && dist(g.look, h) < 2.6) { g.near = 'look'; if (go) say('hero', q.lines, 'next'); return; }
+  if (atEnd(g, q) && dist(g.w.boss, h) < 3.4) { g.near = 'star'; if (go) say('star', q.lines, 'next'); return; }
   const who = Object.keys(g.w.pals).filter(k => dist(g.w.pals[k], h) < 2.7).sort((a, b) => dist(g.w.pals[a], h) - dist(g.w.pals[b], h))[0]; if (!who) return; g.near = who; if (!go) return;
   if (g.side?.kind === 'visit' && g.side.to === who) say(who, [`hero|모찌! (편지 왔어!)`, `${who}|${NAMES[g.side.who]}에게서? 고마워, 모찌!`], 'visit');
   else if (q?.kind === 'talk' && q.who === who) say(who, q.lines, 'next'); else if (who === 'snail') say(who, [], 'shop');
-  else if (g.free && !g.side && asker(g) === who) say(who, [`${who}|${ASK[who] ?? '모찌, 부탁이 하나 있는데… 들어줄래?'}`, 'hero|모찌! (맡겨 줘!)'], 'favor'); else say(who, [`${who}|${CHAPTERS[g.ch - 1].chat[who]}`], 'chat');
+  else if (g.free && !g.side && asker(g) === who) say(who, [`${who}|${ASK[who] ?? '모찌, 부탁이 하나 있는데… 들어줄래?'}`, 'hero|모찌! (맡겨 줘!)'], 'favor'); else say(who, [`${who}|${ALL[g.ch - 1].chat[who]}`], 'chat');
 }
 function think(g, f, dt) {
   const h = g.hero; f.hurt = Math.max(0, f.hurt - dt); if (f.hp <= 0) { if ((f.gone -= dt) <= 0) { f.hp = f.max; f.x = f.hx; f.z = f.hz; f.st = 'idle'; f.awake = false; f.born = .5; g.out.push({ e: 'born', id: f.id }); } return; }
   slide(g, f, dt); if (asleep(f)) { f.run = 0; return; } f.t -= dt; const d = dist(f, h), town = !g.tower && Math.hypot(h.x, h.z) < 9.5, far = Math.hypot(f.x - f.hx, f.z - f.hz);
   if (f.boss) return boss(g, f, d, dt);
-  if (!g.tower && f.awake && (far > 9 || town)) { f.awake = false; f.st = 'home'; } if (!f.awake && f.st !== 'home' && d < (g.tower ? 5.2 : 3.4) && !town) f.awake = true;
+  if (!g.tower && f.awake && !f.wave && (far > 9 || town)) { f.awake = false; f.st = 'home'; } if (!f.awake && f.st !== 'home' && d < (g.tower ? 5.2 : 3.4) && !town) f.awake = true;
   const go = (x, z, v) => { const l = Math.hypot(x - f.x, z - f.z) || 1; f.x += (x - f.x) / l * v * dt; f.z += (z - f.z) / l * v * dt; f.dir = Math.atan2(x - f.x, z - f.z); f.run = 1; }; f.run = 0;
   if (f.st === 'home') { go(f.hx, f.hz, f.spd * 1.5); if (far < 1) f.st = 'idle'; return; }
   if (!f.awake) { if (f.t < 0) { f.t = 1.5 + g.rnd() * 3; const a = g.rnd() * 6.28; f.gx = f.hx + Math.cos(a) * 2.2; f.gz = f.hz + Math.sin(a) * 2.2; } if (f.gx !== undefined && Math.hypot(f.gx - f.x, f.gz - f.z) > .3) go(f.gx, f.gz, f.spd * .4); return; }
@@ -199,7 +227,7 @@ function boss(g, f, d, dt) {
   if (f.t > 0) return; f.turn++; const k = f.turn % 3;
   if (k === 1) { f.st = 'jump'; f.t = f.full = 1.15; const l = Math.max(1, d - .5); f.gx = f.x + Math.sin(f.dir) * Math.min(l, 9); f.gz = f.z + Math.cos(f.dir) * Math.min(l, 9); mark(f.gx, f.gz, 3.4, 1.15, 1.3); }
   else if (k === 2) { f.st = 'aim'; f.t = 1.4; for (let i = 0; i < (hard ? 6 : 4); i++) mark(h.x + (i ? (g.rnd() - .5) * 9 : 0), h.z + (i ? (g.rnd() - .5) * 9 : 0), 1.7, 1.05 + i * .16); g.out.push({ e: 'roar', id: f.id }); }
-  else { f.st = 'rest'; f.t = 1.2; if (g.foes.filter(o => o.pet && o.hp > 0).length < 3) for (let i = 0; i < 2; i++) { const o = foe(g, CHAPTERS[g.ch - 1].foes[i], f.x + (i ? 3 : -3), f.z + 2); o.pet = true; o.awake = true; o.hp = o.max *= .5; g.foes.push(o); g.out.push({ e: 'born', id: o.id }); } }
+  else { f.st = 'rest'; f.t = 1.2; if (g.foes.filter(o => o.pet && o.hp > 0).length < 3) for (let i = 0; i < 2; i++) { const o = foe(g, ALL[g.ch - 1].foes[i], f.x + (i ? 3 : -3), f.z + 2); o.pet = true; o.awake = true; o.hp = o.max *= .5; g.foes.push(o); g.out.push({ e: 'born', id: o.id }); } }
 }
 // 자동 시험용 손님: skill 0이면 피하지 않고 달려들기만 한다
 export function player(g, skill = .5) {
