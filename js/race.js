@@ -1,10 +1,10 @@
 // 여럿이 달리는 경주: 상대 운전, 부딪힘, 아이템
-import { SEG, MAX, STEP, newKart, stepKart, autopilot } from './kart.js';
+import { SEG, MAX, STEP, newKart, stepKart, autopilot, tuned } from './kart.js';
 export const ITEMS = { rocket: '로켓', jelly: '젤리', bubble: '방울', shield: '보호막' };
 const RIVALS = [3, 5, 1, 4, 9]; // 개구리, 고양이, 딸기, 고래, 당근
-export function newRace(track, level = track.n, rnd = Math.random) {
-  const karts = [{ ...newKart(0), who: 0 }];
-  RIVALS.forEach((who, i) => karts.push({ ...newKart([-.55, .55][i % 2]), who, z: 260 * (i + 1), pace: .84 + Math.min(6, level) * .025 + i * .02, skill: .3 + i * .16, lane: (i - 2) * .22, think: 0 }));
+export function newRace(track, level = track.n, rnd = Math.random, { up = null, solo = false } = {}) {
+  const { base, power, turn } = tuned(up), karts = [{ ...newKart(0), who: 0, top: base, power, turn }];
+  if (!solo) RIVALS.forEach((who, i) => karts.push({ ...newKart([-.55, .55][i % 2]), who, z: 260 * (i + 1), pace: .85 + Math.min(12, level) * .015 + i * .02, skill: .3 + i * .16, lane: (i - 2) * .22, think: 0 }));
   return { track, karts, traps: [], shots: [], rnd };
 }
 export const ranking = race => race.karts.slice().sort((a, b) => (a.done && b.done ? a.time - b.time : b.done - a.done) || b.z - a.z);

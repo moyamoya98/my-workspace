@@ -132,3 +132,12 @@ test('카트 아이템: 방울은 앞사람을 맞히고 보호막은 막음', (
     assert.equal(hit, !guard); assert.equal(r.shots.length, 0);
   }
 });
+test('카트 강화는 빨라지고, 컵은 모두 있는 트랙만 씀', () => {
+  const t = K.buildTrack(2), go = up => { const r = R.newRace(t, 1, rng(1), { up, solo: true }), me = r.karts[0]; while (!me.done && me.time < 300) R.stepRace(r, { ...K.autopilot(me, t, .5), easy: true }); return me.time; };
+  assert.ok(go({ engine: 5, turbo: 5, handle: 5 }) < go(null) - 2);
+  for (let n = 1; n <= 15; n++) { const c = K.cupSpec(n); assert.ok(c.legs.every(x => K.TRACKS[x - 1]) && c.xp > 0); }
+  K.TRACKS.forEach((_, i) => { const [a, b] = K.goalTimes(K.buildTrack(i + 1)); assert.ok(a < b); });
+});
+test('미니맵: 길이 이어지고 처음과 끝이 만남', () => {
+  K.TRACKS.forEach((_, i) => { const m = K.mapPoints(i + 1); m.forEach((q, k) => { const o = m[(k + 1) % m.length]; assert.ok(Math.hypot(q[0] - o[0], q[1] - o[1]) < 2, `트랙 ${i + 1}`); assert.ok(q.every(v => v >= 7 && v <= 93)); }); });
+});

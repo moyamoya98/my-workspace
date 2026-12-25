@@ -10,10 +10,10 @@ import blocks from './game-blocks.js';
 import push from './game-push.js';
 import match from './game-match.js';
 import road from './game-road.js';
-import kart from './game-kart.js';
+import { kart, cup, time, garage, upgrade } from './game-kart.js';
 import { BADGES, award, daily, dayKey, taskText, DAILY_COINS } from './quests.js';
 
-for (const g of [kart, match, friends, blocks, road, jars, push, ice]) games[g.id] = g;
+for (const g of [kart, cup, time, match, friends, blocks, road, jars, push, ice]) games[g.id] = g;
 const PAGE = 12;
 let active = null, atHome = false, stale = false;
 sound.mute = s.mute;
@@ -31,8 +31,8 @@ function home() {
   app.innerHTML = `<header><b>Lv.${l.level}</b><div class="bar"><i style="width:${l.into / l.need * 100}%"></i></div><span>${l.into}/${l.need}</span><b class="coin">${s.coins} 코인</b></header>
 <section class="hero">${mochi('happy', 120, s.wear)}<h1>모찌의 구름섬 여행</h1></section>
 <section class="today"><h2>오늘의 모험 <small>도장 ${s.stamps}개</small></h2>${d.tasks.map(t => `<p class="${t.have >= t.goal ? 'done' : ''}"><span>${taskText(t, games)}</span><b>${t.have >= t.goal ? '완료' : `${t.have}/${t.goal}`}</b></p>`).join('')}<small>${d.paid ? '오늘 도장을 받았어요. 내일 또 만나요!' : `셋 다 하면 도장과 ${DAILY_COINS} 코인`}</small></section>
-${Object.values(games).map(g => { const c = saved(g.id), total = Object.values(starsOf(g.id)).reduce((a, b) => a + b, 0), n = c?.n ?? next(g.id);
-    return `<section class="panel ${g.id}"><span class="icon">${g.icon()}</span><div><h2>${g.name}</h2><p>${g.desc}</p></div><button data-list="${g.id}" aria-label="${g.name} 스테이지 목록">목록<small>★${total}</small></button><button class="main" data-play="${g.id}" aria-label="${g.name} ${n}단계 ${c ? '이어하기' : '시작'}">${n}<small>${c ? '이어하기' : '시작'}</small></button></section>`; }).join('')}
+${Object.values(games).map(g => { const head = { kart: '카트 섬', match: '퍼즐 섬' }[g.id], c = saved(g.id), total = Object.values(starsOf(g.id)).reduce((a, b) => a + b, 0), n = c?.n ?? next(g.id);
+    return `${head ? `<h2 class="isle">${head}${g.id === 'kart' ? '<button data-go="garage">카트 차고</button>' : ''}</h2>` : ''}<section class="panel ${g.id}"><span class="icon">${g.icon()}</span><div><h2>${g.name}</h2><p>${g.desc}</p></div><button data-list="${g.id}" aria-label="${g.name} 스테이지 목록">목록<small>★${total}</small></button><button class="main" data-play="${g.id}" aria-label="${g.name} ${n}단계 ${c ? '이어하기' : '시작'}">${n}<small>${c ? '이어하기' : '시작'}</small></button></section>`; }).join('')}
 <div class="cards"><button class="card" data-go="shop"><b>모찌 옷장</b><small>의상 ${s.owned.length}/${Object.keys(HATS).length}</small></button><button class="card" data-go="badges"><b>업적</b><small>${s.badges.length}/${BADGES.length}</small></button><button class="card" data-go="mute"><b>소리 ${s.mute ? '꺼짐' : '켜짐'}</b><small>눌러서 바꾸기</small></button></div>`;
 }
 function list(id, p = Math.floor((next(id) - 1) / PAGE)) {
@@ -76,6 +76,8 @@ document.addEventListener('click', e => {
   if (d.go === 'home') { persist(); if (history.state?.in) history.back(); else home(); }
   else if (d.go === 'shop') shop();
   else if (d.go === 'badges') badges();
+  else if (d.go === 'garage') { leave(); garage(); }
+  else if (d.part) upgrade(d.part);
   else if (d.go === 'mute') { s.mute = sound.mute = !s.mute; persist(); play('tap'); home(); }
   else if (d.play) start(d.play, saved(d.play)?.n ?? next(d.play));
   else if (d.list) list(d.list, d.page === undefined ? undefined : +d.page);

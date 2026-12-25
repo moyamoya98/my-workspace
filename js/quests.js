@@ -26,7 +26,9 @@ export const BADGES = [
   ...ladder('level', '쑥쑥 모찌', '레벨', s => levelOf(s.xp).level, [[5, 30], [10, 60], [20, 120], [35, 250], [50, 500]]),
   ...ladder('stamp', '매일 만나요', '매일 도전 도장', s => s.stamps, [[1, 30], [7, 150], [30, 500]]),
   ...ladder('hat', '멋쟁이 모찌', '모은 의상', s => s.owned.length, [[1, 20], [3, 60], [6, 200]]),
-  { id: 'all', name: '모두 친구', text: '깨 본 게임 종류', goal: 8, coins: 100, have: s => Object.values(allStars(s)).filter(m => Object.keys(m).length).length },
+  ...ladder('cup', '컵 사냥꾼', '우승한 컵', s => Object.values(s.clear.cup ?? {}).filter(x => x === 3).length, [[1, 60], [5, 200], [15, 600]]),
+  ...ladder('garage', '멋진 정비사', '카트 강화 단계 합계', s => Object.values(s.parts).reduce((a, b) => a + b, 0), [[1, 20], [7, 150], [15, 400]]),
+  { id: 'all', name: '모두 친구', text: '깨 본 게임 종류', goal: 10, coins: 100, have: s => Object.values(allStars(s)).filter(m => Object.keys(m).length).length },
 ];
 // 새로 이룬 업적을 기록하고 코인을 준다
 export function award(s) { const got = BADGES.filter(b => !s.badges.includes(b.id) && b.have(s) >= b.goal); for (const b of got) { s.badges.push(b.id); s.coins += b.coins; } return got; }
