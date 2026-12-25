@@ -1,7 +1,7 @@
 // 유리병 팡팡 화면
 import { JAR_STAGES, CAP, jarSpec, makeJars, movable, pour, full, solved } from './jars.js';
 import { mochi } from './mochi.js';
-import { FRIENDS, friend } from './art.js';
+import { FRIENDS, friend, gather } from './art.js';
 import { play } from './sound.js';
 import { app, $, s, persist, saved, top, buddy, deeper, finish } from './ui.js';
 let g = null, sel = -1;
@@ -36,9 +36,9 @@ function tap(i) {
   persist(); draw(f ? i : -1);
 }
 export default {
-  id: 'jars', name: '팡팡! 유리병 친구', desc: '뒤섞인 친구들을 옮겨서 넷씩 모으면 유리병이 팡! 하고 깨져요.', total: JAR_STAGES,
+  id: 'jars', name: '팡팡! 유리병 친구', desc: '같은 친구 넷을 모으면 병이 팡!', total: JAR_STAGES,
   label: n => `친구 ${jarSpec(n).kinds}종`, gold: n => jarSpec(n).gold,
-  thumb: n => { const a = n * 2 % 9 + 1, b = n * 5 % 9 + 1; return `<svg class="scene" viewBox="0 0 100 100" role="img" aria-label="병에서 나온 친구들"><rect width="100" height="100" fill="${['#ffe3ee', '#e2f4ff', '#e6f7dc', '#fff1cc'][n % 4]}"/><use href="#f${a}" x="6" y="8" width="42" height="42"/><use href="#f${b === a ? b % 9 + 1 : b}" x="52" y="8" width="42" height="42"/><svg x="18" y="42" width="64" height="58" viewBox="0 0 200 180">${mochi('cheer', 200)}</svg></svg>`; },
+  thumb: n => gather(n), icon: () => '<svg viewBox="0 0 64 64"><path d="M16 8h32v36q0 14-16 14T16 44z" fill="#fff" stroke="#8fb8d8" stroke-width="4"/><use href="#f3" x="20" y="14" width="24" height="20"/><use href="#f3" x="20" y="33" width="24" height="20"/></svg>',
   create: n => ({ n, jars: makeJars(n).jars, undo: [], back: 0, extra: false }),
   open, leave() { g = null; },
   click(d) {

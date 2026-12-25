@@ -1,5 +1,5 @@
-const CACHE = 'mochi-v4';
-const FILES = ['./', 'index.html', 'style.css', 'manifest.webmanifest', 'js/app.js', 'js/ui.js', 'js/game-friends.js', 'js/game-ice.js', 'js/game-jars.js', 'js/ice.js', 'js/jars.js', 'js/puzzle.js', 'js/art.js', 'js/sound.js', 'js/state.js', 'js/mochi.js', 'icons/192.png', 'icons/512.png'];
+const CACHE = 'mochi-v5';
+const FILES = ['./', 'index.html', 'style.css', 'manifest.webmanifest', 'js/app.js', 'js/ui.js', 'js/game-friends.js', 'js/game-ice.js', 'js/game-jars.js', 'js/ice.js', 'js/jars.js', 'js/blocks.js', 'js/push.js', 'js/push-levels.js', 'js/game-blocks.js', 'js/game-push.js', 'js/puzzle.js', 'js/art.js', 'js/sound.js', 'js/state.js', 'js/mochi.js', 'icons/192.png', 'icons/512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('mochi-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

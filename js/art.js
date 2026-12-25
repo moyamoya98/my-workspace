@@ -28,3 +28,8 @@ export function scene(n) {
   const hat = n % 10 === 0 ? 'crown' : n % 3 ? '' : hats[n % hats.length];
   return `<svg class="scene" viewBox="0 0 300 300" role="img" aria-label="${p[0]}에 간 모찌"><rect width="300" height="300" fill="${p[1]}"/>${p[3]}<rect y="205" width="300" height="95" fill="${p[2]}"/><svg x="60" y="70" width="180" height="162" viewBox="0 0 200 180">${mochi(n % 2 ? 'cheer' : 'happy', 180, hat)}</svg>${put(a, 18, 216, 66)}${put(b === a ? (b + 1) % 9 : b, 214, 212, 70)}</svg>`;
 }
+// 구한 친구들이 모찌와 모인 그림
+export function gather(n, kind = 0) {
+  const a = (n * 2 + kind) % 9 + 1, b = (n * 5 + kind * 3) % 9 + 1, bg = [['#ffe3ee', '#e2f4ff', '#e6f7dc', '#fff1cc'], ['#ffe9d2', '#efe4ff', '#dff6f1', '#ffe0e0'], ['#d9ecff', '#fff3c9', '#e4f5d8', '#f6e1f5']][kind][n % 4];
+  return `<svg class="scene" viewBox="0 0 100 100" role="img" aria-label="모찌와 친구들"><rect width="100" height="100" fill="${bg}"/><use href="#f${a}" x="6" y="8" width="42" height="42"/><use href="#f${b === a ? b % 9 + 1 : b}" x="52" y="8" width="42" height="42"/><svg x="18" y="42" width="64" height="58" viewBox="0 0 200 180">${mochi('cheer', 200)}</svg></svg>`;
+}

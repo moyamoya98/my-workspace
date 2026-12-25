@@ -39,7 +39,7 @@ function hit(i, hint = false) {
   persist(); draw(fresh);
 }
 export default {
-  id: 'ice', name: '쨍그랑! 얼음 요정', desc: '숫자만큼 이어진 얼음을 깨서, 갇혀 있는 픽셀 요정을 구해 주세요.', total: ICE_STAGES,
+  id: 'ice', name: '쨍그랑! 얼음 요정', desc: '숫자를 보고 얼음을 깨요', icon: () => sprite(97), total: ICE_STAGES,
   label: n => `${iceSpec(n).size}×${iceSpec(n).size}`, gold: n => iceSpec(n).gold, thumb: sprite,
   create(n) {
     const { size, pic } = makeIce(n), marks = Array(size * size).fill(0);

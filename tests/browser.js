@@ -47,11 +47,11 @@ try {
   await fill(26); await p.click('[data-act=note]'); const e = (await read()).current.cells.indexOf(0); await p.click(`[data-cell="${e}"]`);
   for (const k of [1, 2, 3, 4, 5, 6, 7, 8, 9]) if (await p.isEnabled(`[data-num="${k}"]`)) await p.click(`[data-num="${k}"]`);
   await p.waitForTimeout(800); await shot('game');
-  assert.ok(await p.evaluate(() => document.querySelector('.tools').getBoundingClientRect().bottom <= innerHeight), '버튼이 화면 밖');
+  assert.ok(await p.evaluate(() => document.querySelector('.tools, .control').getBoundingClientRect().bottom <= innerHeight), '버튼이 화면 밖');
   await p.click('[data-act=note]'); await fill(); await p.waitForSelector('.win');
   // 얼음과 유리병: 1단계를 끝까지, 큰 판은 화면에 들어오는지
   const { makeIce } = await import('../js/ice.js'), { solveJars } = await import('../js/jars.js');
-  const fits = async n => assert.ok(await p.evaluate(() => document.querySelector('.tools').getBoundingClientRect().bottom <= innerHeight && document.documentElement.scrollWidth <= innerWidth), `${n} 화면 넘침`);
+  const fits = async n => assert.ok(await p.evaluate(() => document.querySelector('.tools, .control').getBoundingClientRect().bottom <= innerHeight && document.documentElement.scrollWidth <= innerWidth), `${n} 화면 넘침`);
   const breakIce = async (n, stop) => { const { pic } = makeIce(n); for (let i = 0, k = 0; i < pic.length; i++) if (pic[i] && k++ < stop) await p.click(`[data-ice="${i}"]`); };
   const sort = async stop => { for (const m of solveJars((await read()).saves.jars.jars).slice(0, stop)) for (const j of m) await p.click(`[data-jar="${j}"]`); };
   await p.goBack(); await p.waitForSelector('.panel');
@@ -62,6 +62,26 @@ try {
   await p.click('[data-list=ice]'); await shot('icelist'); await p.goBack(); await p.waitForSelector('.panel');
   await p.click('[data-play=ice]'); await breakIce(100, 30); await fits('얼음'); await p.waitForTimeout(800); await shot('ice'); await p.goBack(); await p.waitForSelector('.panel');
   await p.click('[data-play=jars]'); await sort(14); await p.click('[data-act=extra]'); await fits('유리병'); await p.waitForTimeout(800); await shot('jars');
+  // 구름 상자: 힌트를 따라 버튼으로 끝까지
+  const { LEVELS } = await import('../js/push-levels.js'), P = await import('../js/push.js'), B = await import('../js/blocks.js');
+  await p.goBack(); await p.waitForSelector('.panel'); await p.click('[data-play=push]');
+  let b = P.parse(LEVELS[0][0]);
+  for (const { box, dir } of P.solvePush(b)) {
+    const w = P.walks(b), stand = [...w.keys()].find(i => { const o = P.move({ ...b, me: i }, dir); return o?.pushed && o.me === box; });
+    for (const d of [...P.pathTo(w, stand), dir]) { await p.click(`[data-dir=${d}]`); b = P.move(b, d); }
+  }
+  await p.waitForSelector('.win'); await p.goBack(); await p.waitForSelector('.panel');
+  // 쿠키 블록: 끌어 놓기
+  await p.evaluate(() => { const s = JSON.parse(localStorage['mochi-save']); s.saves = {}; for (let n = 1; n < 150; n++) { s.clear.push[n] = 3; if (n < 130) (s.clear.blocks ??= {})[n] = 3; } localStorage['mochi-save'] = JSON.stringify(s); delete Storage.prototype.setItem; Storage.prototype.setItem = () => {}; });
+  await p.reload(); await p.waitForSelector('.panel'); await p.evaluate(() => scrollTo(0, 0)); await shot('home');
+  await p.click('[data-play=push]'); await fits('상자'); await p.click('[data-act=hint]'); await shot('push'); await p.goBack(); await p.waitForSelector('.panel');
+  await p.click('[data-play=blocks]'); await fits('블록');
+  const kinds = () => p.$$eval('#blocks button[class^=c]', a => a.length), before = await kinds();
+  const made = B.makeBlocks(130), [shape] = made.tray[0], cell = [...Array(64).keys()].find(i => B.fits(made.grid, shape, i >> 3, i & 7));
+  const from = await (await p.$('[data-piece="0"]')).boundingBox(), bd = await (await p.$('#blocks')).boundingBox(), u = bd.width / 8, sh = B.SHAPES[shape], h = Math.max(...sh.map(x => x[0])) + 1, w2 = Math.max(...sh.map(x => x[1])) + 1;
+  await p.mouse.move(from.x + 40, from.y + 40); await p.mouse.down();
+  await p.mouse.move(bd.x + (cell & 7) * u + w2 * u / 2, bd.y + (cell >> 3) * u + h * u + 34, { steps: 5 }); assert.equal(await p.$$eval('.aim', a => a.length), sh.length); await shot('blocks');
+  await p.mouse.up(); await p.waitForTimeout(100); assert.equal(await kinds(), before + sh.length); assert.equal(await p.$('.ghost'), null);
   assert.equal(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
   assert.deepEqual(errors, []);
   console.log('브라우저 테스트 통과: 오프라인 새로고침, 이어하기, 완료');

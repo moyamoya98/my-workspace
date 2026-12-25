@@ -6,8 +6,10 @@ import { app, s, games, starsOf, saved, setSaved, next, persist, starText, toast
 import friends from './game-friends.js';
 import ice from './game-ice.js';
 import jars from './game-jars.js';
+import blocks from './game-blocks.js';
+import push from './game-push.js';
 
-for (const g of [friends, ice, jars]) games[g.id] = g;
+for (const g of [friends, ice, jars, blocks, push]) games[g.id] = g;
 const PAGE = 12;
 let active = null, atHome = false, stale = false;
 sound.mute = s.mute;
@@ -21,9 +23,9 @@ function home() {
   leave(); atHome = true; refresh();
   const l = levelOf(s.xp);
   app.innerHTML = `<header><b>Lv.${l.level}</b><div class="bar"><i style="width:${l.into / l.need * 100}%"></i></div><span>${l.into}/${l.need}</span><b class="coin">${s.coins} 코인</b></header>
-<section class="hero">${mochi('happy', 170, s.wear)}<h1>모찌의 구름섬 여행</h1></section>
+<section class="hero">${mochi('happy', 140, s.wear)}<h1>모찌의 구름섬 여행</h1></section>
 ${Object.values(games).map(g => { const c = saved(g.id), total = Object.values(starsOf(g.id)).reduce((a, b) => a + b, 0), n = c?.n ?? next(g.id);
-    return `<section class="panel ${g.id}"><h2>${g.name}</h2><p>${g.desc}</p><div class="row"><button class="main" data-play="${g.id}">${n} ${c ? '이어하기' : '시작'}</button><button data-list="${g.id}">스테이지 <small>★${total}</small></button></div></section>`; }).join('')}
+    return `<section class="panel ${g.id}"><span class="icon">${g.icon()}</span><div><h2>${g.name}</h2><p>${g.desc}</p></div><button data-list="${g.id}" aria-label="${g.name} 스테이지 목록">목록<small>★${total}</small></button><button class="main" data-play="${g.id}" aria-label="${g.name} ${n}단계 ${c ? '이어하기' : '시작'}">${n}<small>${c ? '이어하기' : '시작'}</small></button></section>`; }).join('')}
 <div class="cards"><button class="card" data-go="shop"><b>모찌 옷장</b><small>의상 ${s.owned.length}/${Object.keys(HATS).length}</small></button><button class="card" data-go="mute"><b>소리 ${s.mute ? '꺼짐' : '켜짐'}</b><small>눌러서 바꾸기</small></button></div>`;
 }
 function list(id, p = Math.floor((next(id) - 1) / PAGE)) {

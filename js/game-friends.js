@@ -64,7 +64,7 @@ function click(d) {
   }
 }
 export default {
-  id: 'friends', name: '와장창! 그림 친구', desc: '같은 줄, 같은 구역에 친구들을 한 번씩만 놓으면 쿠키가 깨지고 숨은 그림이 나타나요.', total: STAGES,
+  id: 'friends', name: '와장창! 그림 친구', desc: '겹치지 않게 놓으면 쿠키가 깨져요', icon: () => friend(1), total: STAGES,
   label: n => `${spec(n).size}×${spec(n).size}`, gold: n => spec(n).gold, thumb: scene,
   create(n) { const { size, puzzle, solution } = make(n); return { n, size, puzzle, solution, cells: puzzle.slice(), notes: puzzle.map(() => 0), hints: 0, misses: 0, undo: [] }; },
   open: resume, click, leave() { game = null; },
