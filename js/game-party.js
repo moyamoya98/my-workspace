@@ -2,7 +2,7 @@
 import { MINIS, LEVELS, STEP, newMini, stepMini, miniOrder, miniPlace, miniPay } from './mini.js';
 import { DRAW, SKY, faces } from './mini-draw.js';
 import { placeStars } from './race.js';
-import { friend, gather } from './art.js';
+import { friend, gather, load } from './art.js';
 import { mochi } from './mochi.js';
 import { play } from './sound.js';
 import { app, $, s, top, deeper, finish, starsOf, next } from './ui.js';
@@ -11,10 +11,10 @@ const PARTY = 2800;
 const idOf = m => `p_${m}`;
 function open(m, L) {
   close(); deeper(); scrollTo(0, 0); const M = MINIS[m];
-  app.innerHTML = `<div id="mini"><canvas aria-label="${M.name}"></canvas><button data-go="home" class="quit" aria-label="그만두기">✕</button><div id="scores"></div><b id="left"></b><div id="big" role="status"></div><div id="podium"></div>
+  app.innerHTML = `<div id="mini"><canvas aria-label="${M.name}"></canvas><button data-go="home" class="quit" aria-label="그만두기">✕</button><div id="scores"></div><b id="secs"></b><div id="big" role="status"></div><div id="podium"></div>
 <section id="how"><h2>${M.name} <small>${L}단계</small></h2>${mochi('happy', 120, s.wear)}<p>${M.how}</p><button class="main" data-act="go">시작!</button></section></div>`;
   const cv = $('#mini canvas'), io = { x: null, down: false, taps: [] };
-  r = { m, L, cv, c: cv.getContext('2d'), g: newMini(m, L), io, f: faces(s.wear), on: false, last: 0, acc: 0, bits: [], words: [], paper: [], shake: 0, off: new AbortController(), id: 0, shown: '' };
+  r = { m, L, cv, c: cv.getContext('2d'), g: newMini(m, L), io, f: faces(s.wear), bg: load(SKY[m]), on: false, last: 0, acc: 0, bits: [], words: [], paper: [], shake: 0, off: new AbortController(), id: 0, shown: '' };
   const sig = { signal: r.off.signal }, at = e => { const b = cv.getBoundingClientRect(); return [(e.clientX - b.left - r.ox) / r.k, (e.clientY - b.top - r.oy) / r.k]; };
   const fit = () => { const b = cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); cv.width = b.width * d; cv.height = b.height * d; r.d = d; r.k = Math.min(b.width / 100, b.height / 150); r.ox = (b.width - 100 * r.k) / 2; r.oy = (b.height - 150 * r.k) / 2; };
   addEventListener('resize', fit, sig); fit();
@@ -29,7 +29,7 @@ function close() { if (!r) return; cancelAnimationFrame(r.id); r.off.abort(); r 
 function big(t, ms = 700) { const e = $('#big'), me = r; e.textContent = t; e.classList.remove('hit'); void e.offsetWidth; e.classList.add('hit'); r.shown = t; if (ms) setTimeout(() => { if (r === me && r.shown === t) e.textContent = ''; }, ms); }
 function scores() {
   const { g, m } = r, show = MINIS[m].show ?? (v => v), html = [{ who: 0, score: g.score }, ...g.rivals].map(a => `<div class="${a.who ? '' : 'me'} ${a.out ? 'out' : ''}">${a.who ? friend(a.who) : mochi('happy', 34, s.wear)}<b>${show(a.score)}</b></div>`).join('');
-  if (html !== r.html) { r.html = html; $('#scores').innerHTML = html; } const left = `${Math.max(0, Math.ceil(g.time - g.t))}`; if ($('#left').textContent !== left) $('#left').textContent = left;
+  if (html !== r.html) { r.html = html; $('#scores').innerHTML = html; } const left = `${Math.max(0, Math.ceil(g.time - g.t))}`; if ($('#secs').textContent !== left) $('#secs').textContent = left;
 }
 function frame(now) {
   if (!r) return; if (!r.cv.isConnected) return close();
@@ -59,8 +59,8 @@ function end() {
   finish(idOf(m), L, placeStars(place), miniPay(L), `${MINIS[m].name} ${place}등!`, PARTY);
 }
 function draw() {
-  const { c, cv, g, m, d, k } = r, w = cv.width, h = cv.height, q = c.createLinearGradient(0, 0, 0, h); q.addColorStop(0, SKY[m][0]); q.addColorStop(1, SKY[m][1]);
-  c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = q; c.fillRect(0, 0, w, h);
+  const { c, cv, g, m, d, k } = r, w = cv.width, h = cv.height, z = r.bg.width ? Math.max(w / r.bg.width, h / r.bg.height) : 0;
+  c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#ffe9f2'; c.fillRect(0, 0, w, h); if (z) c.drawImage(r.bg, (w - r.bg.width * z) / 2, h - r.bg.height * z, r.bg.width * z, r.bg.height * z); c.fillStyle = m === 'echo' ? '#1d104422' : '#ffffff3d'; c.fillRect(0, 0, w, h);
   c.setTransform(d * k, 0, 0, d * k, d * r.ox + (r.shake ? (Math.random() - .5) * 9 * d : 0), d * r.oy); DRAW[m](c, g, r.f);
   for (const b of r.bits) { c.fillStyle = b.col; c.fillRect(b.x - b.w / 2, b.y - b.w / 2, b.w, b.w); }
   for (const t of r.words) { c.globalAlpha = Math.min(1, t.t * 3); c.font = '900 8px system-ui,sans-serif'; c.textAlign = 'center'; c.lineJoin = 'round'; c.lineWidth = 2.2; c.strokeStyle = '#fff'; c.strokeText(t.text, t.x, t.y); c.fillStyle = t.bad ? '#d92525' : '#d9496a'; c.fillText(t.text, t.x, t.y); } c.globalAlpha = 1;

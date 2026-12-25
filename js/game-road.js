@@ -55,7 +55,7 @@ function check() {
 export default {
   id: 'road', name: '이리와! 친구 길', desc: '같은 친구끼리 길을 이어요', total: ROAD_STAGES,
   label: n => `${roadSpec(n).size}×${roadSpec(n).size}`, gold: n => roadSpec(n).gold, thumb: n => gather(n, 2),
-  icon: () => '<svg viewBox="0 0 64 64"><path d="M14 46V20h36" fill="none" stroke="#8ed682" stroke-width="14" stroke-linejoin="round"/><use href="#f3" x="0" y="32" width="28" height="28"/><use href="#f3" x="36" y="6" width="28" height="28"/></svg>',
+  icon: () => '<svg viewBox="0 0 64 64"><path d="M14 46V20h36" fill="none" stroke="#8ed682" stroke-width="14" stroke-linejoin="round"/><image href="art/f3.webp" x="0" y="32" width="28" height="28"/><image href="art/f3.webp" x="36" y="6" width="28" height="28"/></svg>',
   create: n => ({ n, paths: makeRoad(n).paths.map(() => []), hints: 0 }), open, leave() { g = null; now = -1; },
   click(d) {
     if (!g) return;

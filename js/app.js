@@ -1,5 +1,5 @@
 import { mochi, HATS } from './mochi.js';
-import { sprites } from './art.js';
+import { preload } from './art.js';
 import { sound, play, music, wake } from './sound.js';
 import { app, s, games, starsOf, saved, setSaved, next, persist, starText, toast, top, deeper } from './ui.js';
 import friends from './game-friends.js';
@@ -19,7 +19,7 @@ for (const g of [kart, cup, time, match, friends, blocks, road, jars, push, ice,
 const PAGE = 12;
 let active = null, atHome = false, stale = false;
 sound.mute = s.mute;
-document.body.insertAdjacentHTML('afterbegin', sprites());
+preload(s.wear);
 const leave = () => { active?.leave(); active = null; atHome = false; stop(); music(''); };
 // 새 버전을 받으면 처음 화면에서만 바꿔서, 하던 게임이 끊기지 않게 한다
 const refresh = () => { if (stale && atHome) { persist(); location.reload(); } };

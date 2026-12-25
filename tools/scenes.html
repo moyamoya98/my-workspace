@@ -1,0 +1,13 @@
+<!DOCTYPE html><meta charset="utf-8"><style>canvas{position:absolute;left:0;top:0}</style><script type="module">
+// 퍼즐 그림과 파티 배경으로 쓸 3D 풍경을 찍는다 (node tools/bake.mjs scenes)
+import { stage, ground, dress, starTree, clock, GEO, clay, mesh, motes, T, MOOD } from '/js/kit3d.js';
+const out = {}, shot = (name, st, w, h, q) => { st.draw(); const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(st.r.domElement, 0, 0, w, h); out[name] = c.toDataURL('image/webp', q); };
+for (const [i, key] of ['meadow', 'sea', 'night', 'candy', 'snow', 'autumn', 'forest', 'sunset'].entries()) {
+  const cv = document.createElement('canvas'); document.body.append(cv); const st = stage(cv, key), bl = [[0, 0, 12], [-4, -14, 11], [9, -9, 7], [-10, -4, 6]], rt = [[0, 12], [0, 3], [-3, -6], [-4, -16]], land = ground(bl, rt, i + 2, [[0, 3, 7]]); dress(st, { blobs: bl, route: rt, land, seed: i + 3, trees: 22, rich: 1.1, clear: [[0, 3, 6.4], [0, 9, 5]] });
+  if (key === 'night') { const t = starTree(); t.position.set(-4, land.y(-4, -15) - .2, -16); st.scene.add(t); } if (['meadow', 'snow', 'autumn'].includes(key)) for (const [x, z, a, r] of [[6.4, -5, -.5, '#ff7f8f'], [-7.4, -4, .6, '#ffb84d']]) { const h = mesh(GEO.house('#fff3df', r), clay('#ffffff', { vertex: true, rough: .7 }), x, land.y(x, z), z); h.rotation.y = a; st.scene.add(h); }
+  if (key === 'sea') { const w = mesh(new T.PlaneGeometry(900, 900).rotateX(-Math.PI / 2), clay('#2fb4e0', { rough: .1, env: 2, rim: '#ffffff', rimPower: .3 }), 0, -1.7, 0); w.castShadow = false; st.scene.add(w); }
+  clock.value = 3; const go = (w, h, y, z, ty, fov) => { cv.style.width = `${w}px`; cv.style.height = `${h}px`; st.scale = 2; st.size(); st.cam.fov = fov; st.cam.updateProjectionMatrix(); st.cam.position.set(.4, y, z); st.cam.lookAt(0, ty, 0); st.look(0, 0, 0); };
+  go(480, 480, 4.2, 17, .9, 44); shot(`bg-${key}`, st, 480, 480, .8); go(420, 840, 5.4, 18, 2.4, 62); shot(`bp-${key}`, st, 420, 840, .78); st.dispose(); cv.remove();
+}
+window.out = out; document.title = 'ok';
+</script>

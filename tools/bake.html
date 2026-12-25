@@ -1,0 +1,44 @@
+<!DOCTYPE html><meta charset="utf-8"><script type="module">
+// 3D 캐릭터를 투명한 그림으로 찍는다 (tools/bake.mjs 가 연다)
+import * as K from '/js/kit3d.js';
+import * as A from '/js/cast3d.js';
+const { T, clay, mesh, GEO, paint, join } = K, S = (r = 1, a = 32, b = 22) => new T.SphereGeometry(r, a, b);
+const r = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r.toneMapping = T.NeutralToneMapping; r.toneMappingExposure = .92; r.setPixelRatio(1);
+const scene = new T.Scene(), pm = new T.PMREMGenerator(r), es = new T.Scene(); es.add(K.sky(K.MOOD.meadow)); scene.environment = pm.fromScene(es, .04, 1, 1000).texture; scene.environmentIntensity = .5;
+scene.add(new T.HemisphereLight('#ffffff', '#ffd9c8', 1.25)); const sun = new T.DirectionalLight('#fff2dc', 2.7); sun.position.set(-3, 6, 6); scene.add(sun);
+// 물건 하나를 화면에 꽉 차게 맞춰 찍는다
+function shoot(o, w, h, { yaw = 0, pitch = .1, pad = 1.06, box } = {}) {
+  o.rotation.y += yaw; scene.add(o); o.updateMatrixWorld(true); const cam = new T.PerspectiveCamera(16, w / h, .1, 200), v = new T.Vector3(), pts = [];
+  o.traverseVisible(e => { if (!e.isMesh || e.userData.skip) return; const p = e.geometry.attributes.position, n = p.count, st = Math.max(1, Math.floor(n / 400)); for (let i = 0; i < n; i += st) { v.fromBufferAttribute(p, i); if (e.isInstancedMesh) continue; pts.push(v.clone().applyMatrix4(e.matrixWorld)); } });
+  let [x0, x1, y0, y1, cx, cy, d] = [0, 0, 0, 0, 0, 1, 14]; const aim = () => { cam.position.set(cx, cy + Math.sin(pitch) * d, Math.cos(pitch) * d); cam.lookAt(cx, cy, 0); cam.updateMatrixWorld(); cam.updateProjectionMatrix(); };
+  if (box) { [cx, cy, d] = box; aim(); } else for (let k = 0; k < 6; k++) { aim(); x0 = y0 = 9; x1 = y1 = -9; for (const p of pts) { v.copy(p).project(cam); x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); } const H = Math.tan(cam.fov / 2 * Math.PI / 180) * d; cx += (x0 + x1) / 2 * H * w / h; cy += (y0 + y1) / 2 * H; d *= Math.max(x1 - x0, y1 - y0) / 2 * pad; } aim();
+  const s = 3; r.setSize(w * s, h * s, false); r.setClearColor(0, 0); r.render(scene, cam); const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(r.domElement, 0, 0, w, h); scene.remove(o); return [c, [cx, cy, d]];
+}
+const out = {}, save = (n, c, q = .9) => { out[n] = c.toDataURL('image/webp', q); };
+const G = (...l) => { const g = new T.Group(); g.add(...l); return g; }, vc = o => clay('#ffffff', { vertex: true, rough: .45, ...o });
+['berry', 'star', 'frog', 'whale', 'cat', 'flower', 'shroom', 'moon', 'carrot'].forEach((k, i) => { const o = A.pal3d(k); o.traverse(e => { if (e.isSprite) e.visible = false; }); save(`f${i + 1}`, shoot(o, 144, 144, { yaw: { whale: .5, cat: -.12 }[k] ?? 0, pitch: k === 'frog' ? .16 : .08 })[0]); });
+['owl', 'bunny', 'fox', 'peng', 'snail', 'puff'].forEach(k => save(`p-${k}`, shoot(A.pal3d(k), 160, 160, { yaw: { snail: -.55, fox: .15 }[k] ?? 0 })[0]));
+['king', 'mushking', 'snowking', 'crabking', 'storm', 'chest'].forEach(k => save(`p-${k}`, shoot(A.foe3d(k), 160, 160, k === "chest" ? { pad: 1.5 } : {})[0]));
+{ const o = A.pal3d('cat'); save('p-catback', shoot(o, 200, 180, { yaw: Math.PI })[0]); const q = A.pal3d('cat'); A.mood(q, 'wow'); save('p-catlook', shoot(q, 200, 180)[0]); }
+// 모찌: 표정 4 × 모자 7. 모두 같은 자리에서 찍어 모자를 바꿔도 몸이 움직이지 않는다
+const cloud = mesh(join([[0, 0, 0, .75], [.85, -.02, .1, .55], [-.85, 0, .05, .58], [1.45, -.12, 0, .36], [-1.45, -.12, 0, .38], [.4, -.1, .6, .5], [-.45, -.1, .6, .5]].map(([x, y, z, q], i) => K.lump(q, 3, .12, i, '#cfe2ff', '#ffffff').translate(x, y, z))), vc({ rough: 1, rim: '#ffffff', rimPower: .5, glow: '#ffffff', power: .12 })); cloud.scale.set(1.12, .62, 1);
+const BOX = [0, 1.02, 10.1]; { const g = G(cloud); g.position.y = -.12; save('m-cloud', shoot(g, 400, 360, { box: BOX })[0]); }
+for (const hat of ['', 'ribbon', 'glasses', 'scarf', 'berry', 'wizard', 'crown']) for (const m of ['happy', 'think', 'cheer', 'oops']) {
+  const o = A.mochi3d(hat), u = o.userData, B = u.body; u.feet.forEach(f => { f.visible = false; }); if (m === 'cheer') { A.mood(o, 'joy'); u.hands.forEach((h, i) => h.position.set((i ? 1 : -1) * 1.02, 1.12, .3)); }
+  if (m === 'oops') { A.mood(o, 'wow'); u.open.scale.set(1, .8, 1); B.add(mesh(S(.1, 14, 10), clay('#7fd4ff', { rough: .05, env: 2 }), .72, 1.2, .72, 1, 1.5, 1)); B.rotation.z = -.05; }
+  if (m === 'think') { u.open.position.set(.07, .05, .01); B.rotation.z = .07; u.hands[1].position.set(.5, .3, 1.02); }
+  save(`m-${m}${hat ? '-' + hat : ''}`, shoot(o, 400, 360, { box: BOX, yaw: m === 'think' ? -.14 : 0 })[0], .88);
+}
+// 물건들
+const tint = (g, f) => { const p = g.attributes.position, c = [], q = new T.Color(); for (let i = 0; i < p.count; i++) { q.set(f(p.getX(i), p.getY(i), p.getZ(i))); c.push(q.r, q.g, q.b); } g.setAttribute('color', new T.Float32BufferAttribute(c, 3)); return g; }, mv = (g, x, y, z) => g.translate(x, y, z);
+const thing = (n, list, o = {}, m = {}) => save(n, shoot(G(mesh(join(list), vc(m))), 128, 128, o)[0]);
+thing('t-cookie', [paint(new T.CylinderGeometry(1, 1, .34, 40).rotateX(Math.PI / 2), '#c9772c', '#eaa556'), paint(new T.TorusGeometry(.98, .17, 12, 44), '#d98a3a', '#f0b468'), ...[[-.4, .38, .19], [.35, .45, .16], [0, -.1, .19], [.5, -.25, .16], [-.45, -.4, .17], [.1, -.62, .13]].map(([x, y, q]) => mv(paint(S(q, 14, 10), '#4a2710', '#6b3a1a').scale(1, 1, .6), x, y, .18))], { yaw: -.3, pitch: .15 });
+thing('t-gold', [paint(GEO.star(1, .42), '#ffb81f', '#ffe45c')], { yaw: .2 }, { rough: .25, env: 1.6, glow: '#ffae00', power: .28 });
+thing('t-chili', [(() => { const g = new T.TubeGeometry(new T.CatmullRomCurve3([[-.5, .9, 0], [.1, .8, 0], [.55, .2, 0], [.35, -.6, 0], [-.4, -1.1, 0]].map(v => new T.Vector3(...v))), 40, 1, 16), c = new T.CatmullRomCurve3([[-.5, .9, 0], [.1, .8, 0], [.55, .2, 0], [.35, -.6, 0], [-.4, -1.1, 0]].map(v => new T.Vector3(...v))), p = g.attributes.position; for (let i = 0; i <= 40; i++) { const q = c.getPointAt(i / 40), k = .04 + .34 * Math.min(1, (1 - i / 40) * 1.7) * Math.min(1, i / 4 + .35); for (let j = 0; j <= 16; j++) { const n = i * 17 + j; p.setXYZ(n, q.x + (p.getX(n) - q.x) * k, q.y + (p.getY(n) - q.y) * k, p.getZ(n) * k); } } g.computeVertexNormals(); return paint(g, '#c9142c', '#ff4a4a'); })(), mv(paint(S(.3, 16, 12), '#3f9142', '#6fc25a').scale(1, .7, 1), -.5, .92, 0), paint(new T.CapsuleGeometry(.07, .4, 4, 8).rotateZ(.7).translate(-.75, 1.15, 0), '#3f9142')], {}, { rough: .18, env: 1.8 });
+thing('t-fish', [paint(S(1, 32, 22).scale(1, .62, .4), '#2f86e0', '#8fd4ff'), paint(new T.ConeGeometry(.5, .75, 16).rotateZ(-Math.PI / 2).scale(1, 1.1, .3).translate(1.15, 0, 0), '#2f86e0', '#6fc0ff'), paint(new T.ConeGeometry(.3, .5, 12).scale(1, 1, .25).translate(.05, .68, 0), '#ffb84d'), mv(paint(S(.16, 14, 10), '#ffffff'), -.55, .14, .3), mv(paint(S(.09, 12, 8), '#2b2036'), -.58, .14, .42)], { yaw: .15 }, { rough: .25, env: 1.4 });
+thing('t-carrot', [(() => { const g = S(1, 28, 26), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i), k = y < 0 ? 1 + y * .82 : 1; p.setXYZ(i, p.getX(i) * k * .55, y * 1.35, p.getZ(i) * k * .55); } g.computeVertexNormals(); return paint(g, '#f0691a', '#ffa24a'); })(), ...[-.5, 0, .5].map(a => paint(S(.2, 14, 10).scale(.8, 2.7, .7).translate(0, .45, 0).rotateZ(a), '#3f9f4a', '#8fe06a').translate(-a * .3, 1.2, 0))], { yaw: 0 }, { rough: .4 });
+thing('t-milk', [paint(new T.BoxGeometry(1.1, 1.5, 1.1), '#ffffff'), paint(new T.BoxGeometry(1.13, .7, 1.13).translate(0, -.1, 0), '#5cb8f0'), paint(new T.CylinderGeometry(.08, .79, .6, 4, 1).rotateY(Math.PI / 4).scale(1, 1, 1).translate(0, 1.03, 0), '#e8f2ff'), paint(new T.BoxGeometry(1.1, .3, .12).translate(0, 1.4, 0), '#5cb8f0'), mv(paint(S(.22, 14, 10).scale(1, 1.2, .3), '#ffffff'), 0, -.1, .57)], { yaw: -.5, pitch: .22 }, { rough: .35 });
+{ const o = A.pal3d('berry'); o.userData.face.visible = false; save('t-berry', shoot(o, 128, 128)[0]); }
+thing('t-cup', [paint(new T.CylinderGeometry(.62, 1, 1.9, 36), '#e8486e', '#ff8fae'), mv(paint(new T.TorusGeometry(1, .13, 12, 40).rotateX(Math.PI / 2), '#fff3d6'), 0, -.92, 0), mv(paint(new T.TorusGeometry(.62, .09, 10, 36).rotateX(Math.PI / 2), '#fff3d6'), 0, .95, 0), mv(tint(GEO.star(.4, .1), () => '#ffe066').rotateX(-.2), 0, -.05, .84)], { pitch: .18 }, { rough: .25, env: 1.5 });
+window.out = out; document.title = 'ok';
+</script>

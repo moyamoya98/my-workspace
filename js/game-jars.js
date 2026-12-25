@@ -36,7 +36,7 @@ function tap(i) {
 export default {
   id: 'jars', name: '팡팡! 유리병 친구', desc: '같은 친구 넷을 모으면 병이 팡!', total: JAR_STAGES,
   label: n => `친구 ${jarSpec(n).kinds}종`, gold: n => jarSpec(n).gold,
-  thumb: n => gather(n), icon: () => '<svg viewBox="0 0 64 64"><path d="M16 8h32v36q0 14-16 14T16 44z" fill="#fff" stroke="#8fb8d8" stroke-width="4"/><use href="#f3" x="20" y="14" width="24" height="20"/><use href="#f3" x="20" y="33" width="24" height="20"/></svg>',
+  thumb: n => gather(n), icon: () => '<svg viewBox="0 0 64 64"><path d="M16 8h32v36q0 14-16 14T16 44z" fill="#fff" stroke="#8fb8d8" stroke-width="4"/><image href="art/f3.webp" x="20" y="14" width="24" height="20"/><image href="art/f3.webp" x="20" y="33" width="24" height="20"/></svg>',
   create: n => ({ n, jars: makeJars(n).jars, undo: [], back: 0, extra: false }),
   open, leave() { g = null; },
   click(d) {

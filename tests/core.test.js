@@ -43,6 +43,8 @@ test('레벨과 저장', () => {
 test('오프라인 목록에 모든 파일이 있음', () => {
   const list = [...readFileSync('sw.js', 'utf8').match(/FILES = \[(.*?)\]/s)[1].matchAll(/'([^']+)'/g)].map(m => m[1]);
   for (const f of list) assert.ok(existsSync(f), f);
+  const sw = readFileSync('sw.js', 'utf8'), art = new Function(sw.slice(sw.indexOf('const MOODS'), sw.indexOf('const FILES')) + 'return ART')();
+  assert.deepEqual([...art].sort(), readdirSync('art').map(f => `art/${f}`).sort());
   for (const f of readdirSync('js')) assert.ok(f === 'vendor' || list.includes(`js/${f}`), f);
 });
 test('얼음 요정 200개: 줄 추리로 풀리고 모양이 겹치지 않음', () => {
