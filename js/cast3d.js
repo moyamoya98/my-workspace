@@ -1,9 +1,9 @@
 // 3D 등장인물: 모찌, 친구들, 젤리 괴물들
 import { T, C, clay, mesh, fuse, GEO, glow, clock } from './kit3d.js';
-const S = (r = 1, a = 32, b = 22) => new T.SphereGeometry(r, a, b);
+export const S = (r = 1, a = 32, b = 22) => new T.SphereGeometry(r, a, b);
 const INK = '#4a2f3d';
 // 앞(+z)을 보는 얼굴. 눈, 볼, 입을 둥근 몸 위에 붙인다
-function face(G, { y = .62, z = .86, gap = .3, size = 1, eye = INK, blush = '#ff93a8', mouth = true, out = 0 }) {
+export function face(G, { y = .62, z = .86, gap = .3, size = 1, eye = INK, blush = '#ff93a8', mouth = true, out = 0 }) {
   const dark = clay(eye, { rough: .16, rimPower: .05, env: 1.6 }), white = new T.MeshBasicMaterial({ color: '#ffffff' }), f = new T.Group(), open = new T.Group(), shut = new T.Group(); const R = Math.hypot(z, gap), at = x => Math.sqrt(Math.max(0, R * R - x * x)) - z + out * (x > gap ? 1 : .55); f.position.set(0, y, z);
   for (const s of [-1, 1]) {
     const e = mesh(S(.095, 14, 10), dark, s * gap, 0, 0, size * .92, size * 1.22, size * .5); open.add(e, mesh(S(.032, 10, 8), white, s * gap - .022 * size, .045 * size, .05 * size, size), mesh(S(.016, 8, 6), white, s * gap + .03 * size, -.04 * size, .05 * size, size));

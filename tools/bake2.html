@@ -1,0 +1,19 @@
+<!DOCTYPE html><meta charset="utf-8"><body style="margin:0;background:#cfe4f5"><script type="module">
+// 두 번째 이야기의 얼굴 그림만 찍는다: node tools/bake.mjs bake2
+import * as K from '/js/kit3d.js';
+import * as A from '/js/cast2.js';
+const { T } = K, r = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r.toneMapping = T.NeutralToneMapping; r.toneMappingExposure = .92; r.setPixelRatio(1);
+const scene = new T.Scene(), pm = new T.PMREMGenerator(r), es = new T.Scene(); es.add(K.sky(K.MOOD.meadow)); scene.environment = pm.fromScene(es, .04, 1, 1000).texture; scene.environmentIntensity = .5;
+scene.add(new T.HemisphereLight('#ffffff', '#ffd9c8', 1.25)); const sun = new T.DirectionalLight('#fff2dc', 2.7); sun.position.set(-3, 6, 6); scene.add(sun);
+const out = {}, W = 160; r.setSize(W * 3, W * 3, false); r.setClearColor(0, 0);
+function bounds(o) { const lo = new T.Vector3(9, 9, 9), hi = new T.Vector3(-9, -9, -9), v = new T.Vector3(); o.traverseVisible(e => { if (!e.isMesh || e.isInstancedMesh) return; const p = e.geometry.attributes.position; for (let i = 0; i < p.count; i += 3) { v.fromBufferAttribute(p, i).applyMatrix4(e.matrixWorld); for (const k of 'xyz') { lo[k] = Math.min(lo[k], v[k]); hi[k] = Math.max(hi[k], v[k]); } } }); return [lo.clone().add(hi).multiplyScalar(.5), hi.clone().sub(lo)]; }
+function shoot(n, o, yaw = 0, pitch = .08) {
+  o.rotation.y = yaw; o.traverse(e => { if (e.isSprite) e.visible = false; }); scene.add(o); o.updateMatrixWorld(true); const cam = new T.PerspectiveCamera(16, 1, .1, 200), [c, q] = bounds(o), d = Math.max(q.x, q.y) / 2 / Math.tan(8 * Math.PI / 180) * 1.1 + q.z / 2;
+  cam.position.set(c.x, c.y + Math.sin(pitch) * d, c.z + Math.cos(pitch) * d); cam.lookAt(c); r.render(scene, cam); const cv = document.createElement('canvas'); cv.width = cv.height = W; const g = cv.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(r.domElement, 0, 0, W, W); document.body.append(cv); if (n) out[n] = cv.toDataURL('image/webp', .9); scene.remove(o);
+}
+for (const k of ['dal', 'kkam']) shoot(`p-${k}`, A.ally(k));
+for (const k of ['shade', 'gourd', 'cactus', 'mole', 'bat', 'gem', 'cog', 'kite', 'knight', 'wisp', 'pumpking', 'cactking', 'golem', 'clockowl', 'geumeum']) shoot(`p-${k}`, A.enemy(k), { knight: .25, pumpking: -.1 }[k] ?? 0);
+shoot('p-nurung', A.geumeum3d(1));
+if (location.hash) { const { mochi3d } = await import('/js/cast3d.js'); for (const f of ['fire', 'bolt', 'frost', 'wind', 'moon']) { const m = mochi3d(''); A.flavor(m, f); shoot('', m, .3); } shoot('', A.moonstone3d(), .2); for (const g of ['vine', 'mill', 'pool', 'dark', 'mist']) { const o = A.gate3d(g); o.userData.open(g === 'pool' || g === 'dark' ? 1 : 0); shoot('', o, .3, .4); } }
+window.out = out; document.title = 'ok';
+</script>
