@@ -4,7 +4,9 @@ import { CHAPTERS, ITEMS, NAMES } from './tale.js';
 export { CHAPTERS, ITEMS, NAMES };
 export const STEP = 1 / 60;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-export const expNeed = n => Math.round(24 + (n - 1) * 20 + (n - 1) ** 2 * 5);
+export const expNeed = n => Math.round(60 + (n - 1) * 45 + (n - 1) ** 2 * 5); // 한 장에 두세 레벨씩 오른다
+// 가게에서 산 물건이 말썽꾸러기를 달래 준다: 장 → 물건
+export const CHARM = { 2: 'honey', 4: 'horn', 5: 'cotton' };
 // 장비: 무기는 힘, 모자는 체력, 부적은 방어와 별 기운
 export const GEAR = {
   stick: ['weapon', '새싹 막대', 1, 'stick'], candy: ['weapon', '빙글 막대사탕', 2, 'candy'], mush: ['weapon', '반짝 버섯 망치', 3, 'mush'], frost: ['weapon', '고드름 검', 4, 'frost'], star: ['weapon', '별빛 지팡이', 5, 'star'],
@@ -50,7 +52,7 @@ function wild(g, zone) { let best = null, far = -1; for (let i = 0; i < 14; i++)
 function candyAt(g, zone, i) { const [a, b] = g.w.blobs[zone], [c, e] = g.w.blobs[zone - 1], k = g.rnd(); g.drops.push({ kind: 'candy', x: c + (a - c) * k + (g.rnd() - .5) * 5, z: e + (b - e) * k + (g.rnd() - .5) * 2, vx: 0, vz: 0, t: 1, stay: true, id: ID++ }); }
 export const stepOf = g => g.tower ? null : CHAPTERS[g.ch - 1].steps[g.p.step];
 let ID = 1;
-function foe(g, kind, x, z) { const [, life, power, spd, r, xp, boss] = FOES[kind], hard = 1 + (g.ch - 1) * .25, hp = life * hard * (boss ? .62 : .8), atk = power * (1 + (g.ch - 1) * .22), m = 1 + (g.again ? .8 : 0); return { id: ID++, kind, x, z, hx: x, hz: z, dir: g.rnd() * 6, hp: hp * m, max: hp * m, atk: atk * m, spd, r, xp, boss: !!boss, st: 'idle', t: g.rnd() * 2, hurt: 0, kx: 0, kz: 0, turn: 0 }; }
+function foe(g, kind, x, z) { const [, life, power, spd, r, xp, boss] = FOES[kind], hard = 1 + (g.ch - 1) * .25, hp = life * hard * (g.tower ? boss ? .62 : .8 : boss ? [0, .62, .56, .46, .32, .28][g.ch] : [0, .8, .7, .6, .45, .4][g.ch]), atk = power * (1 + (g.ch - 1) * .22), m = 1 + (g.again ? .8 : 0); return { id: ID++, kind, x, z, hx: x, hz: z, dir: g.rnd() * 6, hp: hp * m, max: hp * m, atk: atk * m, spd, r, xp, boss: !!boss, st: 'idle', t: g.rnd() * 2, hurt: 0, kx: 0, kz: 0, turn: 0 }; }
 export function newQuest(p, ch = p.ch, rnd = Math.random) {
   const s = stats(p), g = { p, ch, rnd, w: world(ch), again: ch < p.ch || p.done[ch], t: 0, out: [], foes: [], drops: [], finds: [], marks: [], zoneT: 0, hero: { x: 0, z: 5, dir: Math.PI, hp: s.hp, max: s.hp, atk: 0, combo: 0, comboT: 0, inv: 0, star: 0, v: 0, r: .6, kx: 0, kz: 0 }, have: 0, talk: false, buff: {} };
   if (g.again && ch !== p.ch) g.free = true; // 지난 지역은 자유롭게 놀며 레벨을 올린다
@@ -66,7 +68,7 @@ function enter(g) {
   if (q.kind === 'buy' && g.p.bag.includes(q.item)) return next(g);
   if (q.kind === 'buy') for (let i = g.p.candy; i < ITEMS[q.item][1] + 5; i++) candyAt(g, 2 + i % 3, i);
   if (q.kind === 'boss') g.foes.push(foe(g, q.foe, g.w.boss.x, g.w.boss.z));
-  if (q.kind === 'beat') { const [x, z] = g.w.blobs[4]; for (let i = 0; i < q.n; i++) { const f = foe(g, q.foe, x + (i - (q.n - 1) / 2) * 2.6, z + 6.5); f.pet = true; g.foes.push(f); } }
+  if (q.kind === 'beat') { const [x, z] = g.w.blobs[4], soft = g.p.bag.includes(CHARM[g.ch]); for (let i = 0; i < q.n; i++) { const f = foe(g, q.foe, x + (i - (q.n - 1) / 2) * 2.6, z + 6.5); f.pet = true; if (soft) { f.hp = f.max *= .5; f.atk *= .5; } g.foes.push(f); } if (soft) g.out.push({ e: 'charm', id: CHARM[g.ch] }); }
 }
 // 별빛 탑: 둥근 하늘섬에서 한 층씩. 10층마다 풍경이 바뀌고, 5층마다 대장이 나온다
 export function newTower(p, floor = 1, rnd = Math.random) {

@@ -14,7 +14,7 @@ function face(G, { y = .62, z = .86, gap = .3, size = 1, eye = INK, blush = '#ff
   if (mouth) { const m = new T.Group(); m.position.set(0, -.12 * size, at(0) + .012); for (const s of [-1, 1]) m.add(mesh(new T.TorusGeometry(.042, .013, 8, 14, Math.PI), dark, s * .042, 0, 0, size)); m.rotation.z = Math.PI; const o = mesh(S(.075, 16, 12), clay('#e2566f', { rough: .5 }), 0, -.17 * size, at(0) - .005, size, size * 1.1, size * .4); o.visible = false; f.add(m, o); G.userData.mouth = m; G.userData.wow = o; }
   fuse(open); fuse(shut); G.add(f); G.userData.open = open; G.userData.shut = shut; G.userData.face = f; return f;
 }
-export function mood(G, m) { const u = G.userData, shut = m === 'joy' || m === 'sleep'; u.closed = shut; u.open.visible = !shut; u.shut.visible = shut; u.shut.rotation.z = 0; u.shut.scale.y = m === 'sleep' ? -1 : 1; if (u.mouth) { u.mouth.visible = m !== 'joy' && m !== 'wow'; u.wow.visible = !u.mouth.visible; } }
+export function mood(G, m) { const u = G.userData, shut = m === 'joy' || m === 'sleep'; u.feel = m; if (!u.open) return; u.closed = shut; u.open.visible = !shut; u.shut.visible = shut; u.shut.rotation.z = 0; u.shut.scale.y = m === 'sleep' ? -1 : 1; if (u.mouth) { u.mouth.visible = m !== 'joy' && m !== 'wow'; u.wow.visible = !u.mouth.visible; u.mz ??= u.mouth.rotation.z; u.mouth.rotation.z = u.mz + (m === 'sad' ? Math.PI : 0); } }
 // 가끔 눈을 깜빡인다
 export function blink(G, t) { const u = G.userData; if (u.closed || !u.open) return; u.open.scale.y = (t + (u.seed ??= Math.random() * 4)) % 3.7 < .11 ? .12 : 1; }
 const HAT = {

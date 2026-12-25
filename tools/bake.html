@@ -18,7 +18,7 @@ const out = {}, save = (n, c, q = .9) => { out[n] = c.toDataURL('image/webp', q)
 const G = (...l) => { const g = new T.Group(); g.add(...l); return g; }, vc = o => clay('#ffffff', { vertex: true, rough: .45, ...o });
 ['berry', 'star', 'frog', 'whale', 'cat', 'flower', 'shroom', 'moon', 'carrot'].forEach((k, i) => { const o = A.pal3d(k); o.traverse(e => { if (e.isSprite) e.visible = false; }); save(`f${i + 1}`, shoot(o, 144, 144, { yaw: { whale: .5, cat: -.12 }[k] ?? 0, pitch: k === 'frog' ? .16 : .08 })[0]); });
 ['owl', 'bunny', 'fox', 'peng', 'snail', 'puff'].forEach(k => save(`p-${k}`, shoot(A.pal3d(k), 160, 160, { yaw: { snail: -.55, fox: .15 }[k] ?? 0 })[0]));
-['king', 'mushking', 'snowking', 'crabking', 'storm', 'chest'].forEach(k => save(`p-${k}`, shoot(A.foe3d(k), 160, 160, k === "chest" ? { pad: 1.5 } : {})[0]));
+['king', 'mushking', 'snowking', 'crabking', 'storm', 'chest', 'jelly', 'jelly2', 'jelly3', 'jelly4', 'jelly5', 'mush', 'snowman', 'crab'].forEach(k => save(`p-${k}`, shoot(A.foe3d(k), 160, 160, k === "chest" ? { pad: 1.5 } : {})[0]));
 { const o = A.pal3d('cat'); save('p-catback', shoot(o, 200, 180, { yaw: Math.PI })[0]); const q = A.pal3d('cat'); A.mood(q, 'wow'); save('p-catlook', shoot(q, 200, 180)[0]); }
 // 모찌: 표정 4 × 모자 7. 모두 같은 자리에서 찍어 모자를 바꿔도 몸이 움직이지 않는다
 const cloud = mesh(join([[0, 0, 0, .75], [.85, -.02, .1, .55], [-.85, 0, .05, .58], [1.45, -.12, 0, .36], [-1.45, -.12, 0, .38], [.4, -.1, .6, .5], [-.45, -.1, .6, .5]].map(([x, y, z, q], i) => K.lump(q, 3, .12, i, '#cfe2ff', '#ffffff').translate(x, y, z))), vc({ rough: 1, rim: '#ffffff', rimPower: .5, glow: '#ffffff', power: .12 })); cloud.scale.set(1.12, .62, 1);

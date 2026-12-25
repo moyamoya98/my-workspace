@@ -19,7 +19,7 @@ export function clay(color, o = {}) {
   m.onBeforeCompile = s => {
     s.uniforms.uRim = { value: rim }; s.uniforms.uK = { value: k }; s.uniforms.uTime = clock;
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uRim; uniform float uK;').replace('#include <opaque_fragment>', 'float rimv = pow(1. - saturate(dot(normal, normalize(vViewPosition))), 2.6); outgoingLight += uRim * rimv * uK;\n#include <opaque_fragment>');
-    if (see) { s.uniforms.uPeek = peek; s.fragmentShader = s.fragmentShader.replace('uniform float uK;', 'uniform float uK; uniform vec4 uPeek;').replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (uPeek.w > 0. && vViewPosition.z < uPeek.z - 1.2) { float pk = distance(gl_FragCoord.xy, uPeek.xy) / uPeek.w; if (pk < 1. && fract(sin(dot(floor(gl_FragCoord.xy / 2.), vec2(12.99, 78.23))) * 43758.5) > pk * pk * 1.1) discard; }'); }
+    if (see) { s.uniforms.uPeek = peek; s.fragmentShader = s.fragmentShader.replace('uniform float uK;', 'uniform float uK; uniform vec4 uPeek;').replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (uPeek.w > 0. && vViewPosition.z < uPeek.z - 1.2) { float pk = distance(gl_FragCoord.xy, uPeek.xy) / uPeek.w; if (pk < 1. && fract(sin(dot(floor(gl_FragCoord.xy / 2.), vec2(12.99, 78.23))) * 43758.5) > (pk - .6) * 2.6) discard; }'); }
     if (wind) s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime;').replace('#include <begin_vertex>', `#include <begin_vertex>
 #ifdef USE_INSTANCING
  vec3 wp = instanceMatrix[3].xyz;
