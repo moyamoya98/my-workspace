@@ -21,7 +21,7 @@ function open(m, L) {
   cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); const p = at(e); io.down = true; io.x = p[0]; if (r.on) io.taps.push(p); }, sig);
   cv.addEventListener('pointermove', e => { if (io.down) io.x = at(e)[0]; }, sig);
   for (const t of ['pointerup', 'pointercancel']) cv.addEventListener(t, () => { io.down = false; io.x = null; }, sig);
-  addEventListener('keydown', e => { if (e.repeat || !r.on) return; if (e.key === ' ') { e.preventDefault(); io.down = true; io.taps.push([50, 80]); } else if (e.key === 'ArrowLeft') io.x = 0; else if (e.key === 'ArrowRight') io.x = 100; }, sig);
+  addEventListener('keydown', e => { if (e.repeat || !r.on) return; if (e.key === ' ') { e.preventDefault(); io.down = true; io.taps.push([50, 80]); } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { io.x = e.key === 'ArrowLeft' ? 0 : 100; if (m === 'sort') io.taps.push([io.x, 80]); } }, sig);
   addEventListener('keyup', () => { io.down = false; io.x = null; }, sig); addEventListener('contextmenu', e => e.preventDefault(), sig);
   scores(); r.id = requestAnimationFrame(frame);
 }

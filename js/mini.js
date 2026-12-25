@@ -96,6 +96,82 @@ export const MINIS = {
     show: v => v > 100 ? '도착' : `${v}`,
     bot: (g, k) => ({ x: null, taps: [], down: g.cat === 'away' || (g.cat === 'turn' && g.wait > .1 + (1 - k) * .4 - (g.rnd() < .01 * (1 - k) ? 1 : 0)) }),
   },
+  pop: {
+    name: '풍선 팡팡', how: '위에 보이는 친구와 똑같은 풍선만 눌러서 터뜨려요!', time: 30,
+    init(g) { g.things = []; g.next = .2; g.gap = .62 - g.L * .022; g.rise = 24 + g.L * 2.6; g.pals = [1, 5, 3, 7]; g.want = g.pals[0]; g.turn = 8; },
+    step(g, io, dt) {
+      if ((g.turn -= dt) <= 0) { g.turn = 8 - g.L * .25; g.want = g.pals[(g.pals.indexOf(g.want) + 1 + Math.floor(g.rnd() * 3)) % 4]; fx(g, 'warn', 50, 30, '바뀌었어요!'); }
+      if ((g.next -= dt) <= 0) { g.next = g.gap; const q = g.rnd(); g.lane = ((g.lane ?? 0) + 1 + Math.floor(g.rnd() * 3)) % 4; g.things.push({ x: 15 + g.lane * 23 + g.rnd() * 4, y: 160, who: q > .95 ? 0 : g.rnd() < .5 ? g.want : g.pals[Math.floor(g.rnd() * 4)] }); }
+      for (const [x, y] of io.taps) { const o = g.things.filter(o => Math.hypot(o.x - x, (o.y - y) * .85) < 13).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0]; if (!o) continue; o.pop = true; const ok = !o.who || o.who === g.want; add(g, !o.who ? 3 : ok ? 1 : -1, o.x, o.y); }
+      g.things = g.things.filter(o => !o.pop && (o.y -= g.rise * dt) > 18); pace(g, g.time / g.gap * .52);
+    },
+    bot(g, k) { const o = g.things.find(o => (!o.who || o.who === g.want) && o.y < 135); return { x: null, taps: o && g.rnd() < .03 + k * .07 ? [[o.x, o.y]] : [] }; },
+  },
+  echo: {
+    name: '따라 해 봐', how: '친구들이 반짝이는 순서를 잘 보고, 똑같이 눌러요.', time: 45,
+    at: i => [28 + (i % 2) * 44, 66 + Math.floor(i / 2) * 40],
+    init(g) { g.len = g.L > 5 ? 3 : 2; g.beat = .62 - g.L * .027; this.deal(g); },
+    deal(g) { g.seq = Array.from({ length: g.len }, () => Math.floor(g.rnd() * 4)); g.mode = 'show'; g.clock = -.6; g.at = 0; g.lit = -1; g.last = -1; },
+    step(g, io, dt) {
+      g.glow = Math.max(0, (g.glow || 0) - dt);
+      if (g.mode === 'show') { g.clock += dt; const i = Math.floor(g.clock / g.beat); g.lit = i >= 0 && i < g.len && g.clock % g.beat < g.beat * .72 ? g.seq[i] : -1; if (i >= 0 && i < g.len && i !== g.last) { g.last = i; fx(g, 'tick', ...this.at(g.seq[i])); } if (i >= g.len) { g.mode = 'copy'; g.lit = -1; } }
+      else if (g.mode === 'rest') { if ((g.clock -= dt) <= 0) this.deal(g); }
+      else for (const [x, y] of io.taps) { const i = [0, 1, 2, 3].find(i => { const [a, b] = this.at(i); return Math.abs(a - x) < 21 && Math.abs(b - y) < 19; }); if (i === undefined || g.mode !== 'copy') continue; g.tap = i; g.glow = .2; const [a, b] = this.at(i);
+        if (i !== g.seq[g.at]) { fx(g, 'bad', a, b, '앗, 다시!'); g.len = Math.max(2, g.len - 1); g.mode = 'rest'; g.clock = .7; } else { add(g, 1, a, b - 12); if (++g.at >= g.len) { fx(g, 'smash', 50, 86, '참 잘했어요!'); g.len = Math.min(8, g.len + 1); g.mode = 'rest'; g.clock = .5; } } }
+      pace(g, 34);
+    },
+    bot(g, k) { const i = g.rnd() < .12 * (1 - k) ? Math.floor(g.rnd() * 4) : g.seq[g.at]; return { x: null, taps: g.mode === 'copy' && g.rnd() < .03 + k * .04 ? [this.at(i)] : [] }; },
+  },
+  claw: {
+    name: '구름 뽑기', how: '집게가 인형 위에 왔을 때 눌러요. 고슴도치는 따가워요!', time: 35,
+    init(g) { g.x = 50; g.dir = 1; g.y = 0; g.mode = 'move'; g.v = 30 + g.L * 2.5; g.belt = 7 + g.L * 1.7; g.reach = 9.6 - g.L * .28; g.row = 0; g.things = []; for (let i = 0; i < 7; i++) this.toy(g, i * 23); },
+    toy(g, x) { const q = g.rnd(); g.things.push({ x, type: g.L > 1 && q < .1 + g.L * .014 ? 'hog' : q > .9 ? 'gold' : 'pal', who: 1 + Math.floor(g.rnd() * 9) }); },
+    step(g, io, dt) {
+      g.things.forEach(o => { if (o !== g.got) o.x -= g.belt * dt; }); g.things = g.things.filter(o => o.x > -14 || o === g.got); const far = Math.max(...g.things.filter(o => o !== g.got).map(o => o.x)); if (far < 124) this.toy(g, far + 23);
+      if (g.mode === 'move') { g.x += g.dir * g.v * dt; if (g.x > 88) { g.x = 88; g.dir = -1; } if (g.x < 12) { g.x = 12; g.dir = 1; } if (io.taps.length) { g.mode = 'down'; fx(g, 'hop', g.x, 40); } }
+      else if (g.mode === 'down') { if ((g.y += dt / .38) >= 1) { g.y = 1; g.mode = 'up'; g.got = g.things.find(o => Math.abs(o.x - g.x) < g.reach) ?? null; if (!g.got) fx(g, 'crack', g.x, 108, '아깝다!'); } }
+      else { if ((g.y -= dt / .45) <= 0) { g.y = 0; g.mode = 'move'; const o = g.got; g.got = null; if (o) { g.things = g.things.filter(q => q !== o); add(g, o.type === 'hog' ? -2 : o.type === 'gold' ? 3 : 1, g.x, 42); } } else if (g.got) g.got.x = g.x; }
+      pace(g, 26);
+    },
+    bot: (g, k) => ({ x: null, taps: g.mode === 'move' && g.things.some(o => o.type !== 'hog' && Math.abs(o.x - g.belt * .38 - g.x) < 3 + (1 - k) * 8 * g.rnd()) && g.rnd() < .1 + k * .3 ? [[50, 50]] : [] }),
+  },
+  fly: {
+    name: '둥실둥실 풍선', how: '누르면 떠오르고 떼면 내려와요. 별은 모으고 먹구름은 피해요!', time: 35,
+    init(g) { g.y = 75; g.v = 0; g.things = []; g.next = .3; g.run = 34 + g.L * 3; g.wave = g.rnd() * 6; g.n = 0; g.safe = 0; },
+    step(g, io, dt) {
+      g.up = !!io.down; g.v = clamp(g.v + (io.down ? -130 : 130) * dt, -50, 50); g.y += g.v * dt; if (g.y < 22) { g.y = 22; g.v = 0; } if (g.y > 132) { g.y = 132; g.v = 0; } g.safe = Math.max(0, g.safe - dt);
+      if ((g.next -= dt) <= 0 && g.t < g.time - 2) { g.next = 15 / g.run; g.wave += .24 + g.L * .012; const y = 74 + Math.sin(g.wave) * (22 + g.L * 1.6); g.n++; g.things.push({ x: 112, y, type: g.n % 14 === 0 ? 'gold' : 'star' }); if (g.n % Math.max(3, 9 - Math.floor(g.L * .6)) === 0) g.things.push({ x: 112, y: y > 74 ? y - 40 : y + 40, type: 'storm' }); }
+      g.things = g.things.filter(o => { o.x -= g.run * dt; const d = Math.hypot(o.x - 27, o.y - g.y); if (o.type === 'storm') { if (d < 15 && !g.safe) { g.safe = 1.2; add(g, -3, 27, g.y - 14); } } else if (d < 13) { add(g, o.type === 'gold' ? 3 : 1, o.x, o.y); return false; } return o.x > -20; });
+      pace(g, g.time * g.run / 15 * 1.02);
+    },
+    bot(g, k) { const o = g.things.find(o => o.type !== 'storm' && o.x > 27 + k * 6); return { x: null, taps: [], down: !!o && g.y + g.v * (.15 + k * .1) > o.y + (g.rnd() - .5) * 30 * (1 - k) }; },
+  },
+  sort: {
+    name: '간식 배달', how: '간식을 좋아하는 친구 쪽을 눌러요. 왼쪽일까, 오른쪽일까?', time: 25,
+    init(g) { g.side = [0, 1]; g.kinds = g.L > 3 ? 4 : 2; g.line = []; for (let i = 0; i < 5; i++) this.snack(g); g.stun = 0; g.fly = []; g.swap = 7; },
+    snack(g) { g.line.push(Math.floor(g.rnd() * g.kinds)); }, // 짝수는 고양이, 홀수는 토끼 간식
+    step(g, io, dt) {
+      g.stun = Math.max(0, g.stun - dt); g.slide = Math.max(0, (g.slide || 0) - dt * 7); g.fly = g.fly.filter(o => (o.t += dt * 4) < 1);
+      if (g.L > 5 && (g.swap -= dt) <= 0) { g.swap = 7.5 - g.L * .25; g.side.reverse(); g.stun = .55; fx(g, 'warn', 50, 40, '자리 바꿈!'); }
+      for (const [x] of io.taps) { if (g.stun) continue; const i = x < 50 ? 0 : 1, k = g.line.shift(), ok = g.side[i] === k % 2; this.snack(g); g.slide = 1; g.fly.push({ k, i, t: 0 }); add(g, ok ? 1 : -1, i ? 80 : 20, 62); if (!ok) g.stun = .55; }
+      pace(g, 46);
+    },
+    bot(g, k) { const i = g.side.indexOf(g.line[0] % 2); return { x: null, taps: !g.stun && g.rnd() < .022 + k * .014 ? [[(g.rnd() < .08 * (1 - k) ? 1 - i : i) ? 80 : 20, 80]] : [] }; },
+  },
+  cups: {
+    name: '어느 컵일까', how: '쿠키가 들어간 컵을 눈으로 따라가다가, 멈추면 눌러요!', time: 45,
+    init(g) { g.n = g.L > 5 ? 4 : 3; g.round = 0; this.deal(g); },
+    x: (g, i) => 50 + (i - (g.n - 1) / 2) * (g.n > 3 ? 24 : 30),
+    deal(g) { g.pos = Array.from({ length: g.n }, (_, i) => i); g.cookie = Math.floor(g.rnd() * g.n); g.mode = 'show'; g.clock = 1; g.left = 2 + Math.ceil(g.L / 2) + Math.min(4, Math.floor(g.round / 2)); g.beat = .5 - g.L * .026; g.move = null; g.pick = -1; g.round++; },
+    step(g, io, dt) { // pos[컵] = 자리
+      if (g.mode === 'show') { if ((g.clock -= dt) <= 0) g.mode = 'mix'; }
+      else if (g.mode === 'mix') { if (!g.move) { if (!g.left--) { g.mode = 'pick'; fx(g, 'warn', 50, 60, '어디 있을까?'); } else { const a = Math.floor(g.rnd() * g.n), b = (a + 1 + Math.floor(g.rnd() * (g.n - 1))) % g.n; g.move = { a, b, t: 0 }; } } else if ((g.move.t += dt / g.beat) >= 1) { const { a, b } = g.move; [g.pos[a], g.pos[b]] = [g.pos[b], g.pos[a]]; g.move = null; } }
+      else if (g.mode === 'pick') { const p = io.taps[0]; if (p) { const i = g.pos.findIndex(s => Math.abs(this.x(g, s) - p[0]) < (g.n > 3 ? 12 : 15)); if (i >= 0) { g.pick = i; g.mode = 'open'; g.clock = .9; const x = this.x(g, g.pos[i]); if (i === g.cookie) add(g, 1, x, 78); else fx(g, 'bad', x, 78, '여긴 없네!'); } } }
+      else if ((g.clock -= dt) <= 0) this.deal(g);
+      pace(g, g.time / (2.7 + (3 + g.L / 2) * (.5 - g.L * .026)));
+    },
+    bot(g, k) { const i = g.rnd() < .7 + k * .3 ? g.cookie : Math.floor(g.rnd() * g.n); return { x: null, taps: g.mode === 'pick' && g.rnd() < .04 ? [[this.x(g, g.pos[i]), 90]] : [] }; },
+  },
 };
 export function newMini(id, L, rnd = Math.random) {
   const m = MINIS[id], who = RIVALS[(L + Object.keys(MINIS).indexOf(id)) % RIVALS.length], sk = skills(L);
