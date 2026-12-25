@@ -96,12 +96,17 @@ export function autopilot(k, track, skill = 1, lane = 0, goal = null) {
 }
 export const clock = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
 // 위에서 본 길 모양(0~100). 굽이를 따라 그린 뒤 처음과 끝이 만나도록 고르게 펴 준다
-const maps = {};
-export function mapPoints(n) {
-  if (maps[n]) return maps[n];
+const maps = {}, loops = {};
+// 처음과 끝이 만나는 길의 중심선. 조각 하나의 길이가 1
+export function loopPoints(n) {
+  if (loops[n]) return loops[n];
   const { segs } = buildTrack(n), len = segs.length, bend = .0042, turn = segs.reduce((a, g) => a + g.curve, 0) * bend, fix = ((turn < 0 ? -1 : 1) * Math.PI * 2 - turn) / len;
   let x = 0, y = 0, a = -Math.PI / 2; const raw = segs.map(g => { const q = [x, y]; a += g.curve * bend + fix; x += Math.cos(a); y += Math.sin(a); return q; });
-  const pts = raw.map(([u, v], i) => [u - x * i / len, v - y * i / len]), xs = pts.map(q => q[0]), ys = pts.map(q => q[1]), l = Math.min(...xs), t = Math.min(...ys), w = Math.max(...xs) - l, h = Math.max(...ys) - t, k = 84 / Math.max(w, h);
+  return loops[n] = raw.map(([u, v], i) => [u - x * i / len, v - y * i / len]);
+}
+export function mapPoints(n) {
+  if (maps[n]) return maps[n];
+  const pts = loopPoints(n), xs = pts.map(q => q[0]), ys = pts.map(q => q[1]), l = Math.min(...xs), t = Math.min(...ys), w = Math.max(...xs) - l, h = Math.max(...ys) - t, k = 84 / Math.max(w, h);
   return maps[n] = pts.map(([u, v]) => [8 + (84 - w * k) / 2 + (u - l) * k, 8 + (84 - h * k) / 2 + (v - t) * k]);
 }
 export const mapPath = n => 'M' + mapPoints(n).filter((_, i) => i % 6 === 0).map(q => q.map(v => v.toFixed(1)).join(' ')).join('L') + 'Z';

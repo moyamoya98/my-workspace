@@ -42,12 +42,12 @@ export function fuse(G) {
 export const mesh = (g, m, x = 0, y = 0, z = 0, sx = 1, sy = sx, sz = sx) => { const o = new T.Mesh(g, m); o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.castShadow = true; o.receiveShadow = true; return o; };
 const ball = (r = 1, a = 24, b = 16) => new T.SphereGeometry(r, a, b);
 // 울퉁불퉁한 덩어리에 위는 밝고 아래는 어두운 색을 입힌다
-function lump(r, detail, bump, seed, lo, hi) {
+export function lump(r, detail, bump, seed, lo, hi) {
   const g = T.mergeVertices(new T.IcosahedronGeometry(r, detail).deleteAttribute('uv').deleteAttribute('normal')), p = g.attributes.position, col = [], a = C(lo), b = C(hi), q = new T.Color();
   for (let i = 0; i < p.count; i++) { const v = V().fromBufferAttribute(p, i), n = 1 + (noise(v.x * 2.4 / r + seed, v.y * 2.4 / r + v.z * 2.1 / r) - .5) * bump; v.multiplyScalar(n); p.setXYZ(i, v.x, v.y, v.z); q.copy(a).lerp(b, smooth(-.7, .9, v.y / r)); col.push(q.r, q.g, q.b); }
   g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); g.computeVertexNormals(); return g;
 }
-const paint = (g, hex, top) => { const p = g.attributes.position, a = C(hex), b = C(top ?? hex), q = new T.Color(), c = []; g.computeBoundingBox(); const { min, max } = g.boundingBox; for (let i = 0; i < p.count; i++) { q.copy(a).lerp(b, clamp((p.getY(i) - min.y) / (max.y - min.y || 1))); c.push(q.r, q.g, q.b); } g.setAttribute('color', new T.Float32BufferAttribute(c, 3)); return g; };
+export const paint = (g, hex, top) => { const p = g.attributes.position, a = C(hex), b = C(top ?? hex), q = new T.Color(), c = []; g.computeBoundingBox(); const { min, max } = g.boundingBox; for (let i = 0; i < p.count; i++) { q.copy(a).lerp(b, clamp((p.getY(i) - min.y) / (max.y - min.y || 1))); c.push(q.r, q.g, q.b); } g.setAttribute('color', new T.Float32BufferAttribute(c, 3)); return g; };
 const bare = g => { g = g.index ? g.toNonIndexed() : g; for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'color'].includes(k)) g.deleteAttribute(k); return g; };
 export const join = list => T.mergeGeometries(list.map(bare));
 const at = (g, x, y, z) => g.translate(x, y, z);
@@ -60,6 +60,11 @@ export const MOOD = {
   sunset: { top: '#5a3f9a', mid: '#ff8f7a', low: '#ffe08f', sun: '#ffb878', power: 3, sky: '#ffc9b0', ground: '#d9a05e', fog: '#ffb58f', grass: ['#c98a45', '#eebb62', '#ffe39a'], path: '#fff0c4', rock: ['#b5654a', '#7d3f45'], leaf: [['#d9572f', '#ffc04d'], ['#b83a5a', '#ff9a7a'], ['#e08a2a', '#ffe680']], trunk: '#7a4636', flower: ['#ff6f7d', '#ffffff', '#ffe04d'], mote: '#ffe9a8', stars: .15, height: .16 },
   night: { top: '#0b1040', mid: '#33308f', low: '#c77ddb', sun: '#bcc8ff', power: 2.5, sky: '#c0bcff', ground: '#7a6fc0', fog: '#4d3f9c', grass: ['#4a52a8', '#6f7bd6', '#b5c8ff'], path: '#d9c9ff', rock: ['#5b4a9a', '#332a66'], leaf: [['#4b46b5', '#a8c0ff'], ['#8a3fa8', '#ffb0f5'], ['#2f7fb5', '#9ff3ff']], trunk: '#54407d', flower: ['#fff3a0', '#9ff3ff', '#ffb8f0'], mote: '#fff3b0', stars: 1, height: .5 },
 };
+Object.assign(MOOD, {
+  candy: { top: '#6fb2ff', mid: '#ffc9e6', low: '#fff2dc', sun: '#fff1d8', power: 3, sky: '#ffe6f4', ground: '#c9e8c0', fog: '#ffdcec', grass: ['#7ed3a0', '#a4e8b8', '#d6ffdc'], path: '#fff3f7', rock: ['#d99a8a', '#a86a78'], leaf: [['#f27fae', '#ffd3e6'], ['#6cc9a0', '#d2ffd8'], ['#b48cf0', '#ecdcff']], trunk: '#c98a5a', flower: ['#ffffff', '#ffe066', '#ff8fb5'], mote: '#ffffff', stars: 0, height: .6 },
+  sea: { top: '#1f8fe8', mid: '#8fe0ff', low: '#fff6dc', sun: '#fff3cf', power: 3.2, sky: '#d6f3ff', ground: '#f0d9a0', fog: '#c4ecf8', grass: ['#e9c67c', '#f8dfa0', '#fff3cc'], path: '#ffffff', rock: ['#d9b37a', '#a8845a'], leaf: [['#2f9a5a', '#a8ea7a'], ['#3aa878', '#c8f58a'], ['#4aae5a', '#d8f08a']], trunk: '#a8743f', flower: ['#ffffff', '#ff8f6b', '#ffd84d'], mote: '#ffffff', stars: 0, height: .7 },
+  autumn: { top: '#4f8fd8', mid: '#ffd9a0', low: '#fff0cf', sun: '#ffdca8', power: 3.1, sky: '#ffe8c8', ground: '#d9b06a', fog: '#ffe2ba', grass: ['#c99a45', '#e6bd62', '#ffe08a'], path: '#f7ead6', rock: ['#a87a55', '#74503f'], leaf: [['#d9502a', '#ffb04d'], ['#e8a020', '#ffe880'], ['#b83f3f', '#ff9a6a']], trunk: '#7a5232', flower: ['#ffffff', '#ff7f5f', '#ffd84d'], mote: '#ffcf80', stars: 0, height: .34 },
+});
 export function sky(m) {
   const sun = V(-.45, m.height, -.75).normalize();
   const mat = new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, fog: false, uniforms: { a: { value: C(m.top) }, b: { value: C(m.mid) }, c: { value: C(m.low) }, sc: { value: C(m.sun) }, sun: { value: sun }, st: { value: m.stars }, t: clock },
@@ -70,7 +75,7 @@ float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5); }
 float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y); }
 void main(){ vec3 q = normalize(d); float y = q.y; vec3 k = mix(c, b, smoothstep(-.12, .22, y)); k = mix(k, a, smoothstep(.15, .85, y));
  float s = max(0., dot(q, sun)); k += sc * (pow(s, 5.) * .22 + pow(s, 40.) * .4 + smoothstep(.9975, .9985, s) * 1.2);
- if (st > 0. && y > 0.) { vec3 g = q * 70.; vec3 id = floor(g); float r = h(id); float dd = length(fract(g) - .5); k += st * smoothstep(.1, .8, y + .25) * step(.965, r) * smoothstep(.32, .0, dd) * (.6 + .4 * sin(t * 2. + r * 900.)); vec2 mw = vec2(atan(q.x, -q.z) * 2., y * 3.); k += st * vec3(.55,.4,.9) * .35 * pow(n(mw * 2. + 3.), 2.) * smoothstep(.5, .0, abs(y - .45 - q.x * .5)); }
+ if (st > 0. && y > 0.) { vec3 g = q * 70.; vec3 id = floor(g); float r = h(id); float dd = length(fract(g) - .5); k += st * smoothstep(.1, .8, y + .25) * step(.965, r) * smoothstep(.32, .0, dd) * (.6 + .4 * sin(t * 2. + r * 900.)); k += st * vec3(.55,.4,.9) * .35 * pow(n(q.xz * 3. + y * 2. + 3.), 2.) * smoothstep(.5, .0, abs(y - .45 - q.x * .5)); }
  if (y > -.05) { vec2 p = q.xz / (y + .16) * 1.1 + t * .008; float w = n(p) * .55 + n(p * 2.3) * .3 + n(p * 5.) * .15; k = mix(k, mix(c, vec3(1.), .55), smoothstep(.55, .85, w) * .6 * smoothstep(-.02, .2, y) * (1. - st * .75)); }
  gl_FragColor = vec4(k, 1.);
 #include <colorspace_fragment>
@@ -89,7 +94,7 @@ export function stage(canvas, mood, old) {
     look(x, y, z) { sun.target.position.set(x, y, z); sun.position.set(x - 14, y + 26, z + 10); dome.position.copy(cam.position); },
     size() { const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return; r.setPixelRatio(st.scale); r.setSize(w, h, false); cam.aspect = w / h; cam.fov = Math.max(36, Math.min(64, 2 * Math.atan(.29 * st.wide / cam.aspect) * 180 / Math.PI)); cam.updateProjectionMatrix(); },
     // 폰이 버거워하면 화질을 조금씩 낮춘다
-    pace(dt) { if (++st.frames < 40) return; st.slow = st.slow * .95 + dt * .05; if (st.slow > .027 && st.scale > .8) { st.scale = Math.max(.8, st.scale - .25); st.slow = 0; st.frames = 0; st.size(); } },
+    pace(dt) { if (++st.frames < 40) return; st.slow = st.slow * .95 + dt * .05; if (st.slow > .027 && st.scale > .8) { st.scale = Math.max(.8, st.scale - .25); st.slow = 0; st.frames = 0; st.size(); } else if (st.slow > .034 && sun.castShadow && st.scale <= .8) { sun.castShadow = false; st.slow = 0; st.frames = 0; } },
     draw() { r.render(scene, cam); },
     dispose() { scene.traverse(o => { o.geometry?.dispose(); for (const q of [o.material].flat()) if (q) { q.map?.dispose(); q.dispose(); } }); env.dispose(); r.dispose(); r.forceContextLoss(); } };
   st.size(); return st;
@@ -134,7 +139,7 @@ export function scatter(geo, mat, spots, { shadow = true, colors, flat: o0 = fal
   o.castShadow = shadow; o.receiveShadow = !o0; o.computeBoundingSphere(); return o;
 }
 export const GEO = {
-  tree(lo, hi, trunk, seed = 1) { const L = [[0, 2.7, 0, 1.25], [.85, 2.25, .25, .85], [-.8, 2.35, -.1, .9], [.15, 2.2, -.8, .85], [-.1, 2.15, .8, .8], [.1, 3.5, .05, .8]]; const tr = paint(new T.CylinderGeometry(.17, .34, 2, 9, 3), '#ffffff', '#ffffff'); paint(tr, trunk, trunk); return join([at(tr, 0, 1, 0), ...L.map(([x, y, z, r], i) => { const g = lump(r, 3, .42, seed + i * 3, lo, hi); const c = g.attributes.color, p = g.attributes.position, a = C(lo), b = C(hi), q = new T.Color(); for (let k = 0; k < p.count; k++) { q.copy(a).lerp(b, smooth(1.5, 4.1, p.getY(k) + y)); c.setXYZ(k, q.r, q.g, q.b); } return at(g, x, y, z); })]); },
+  tree(lo, hi, trunk, seed = 1, fine = 3) { const L = [[0, 2.7, 0, 1.25], [.85, 2.25, .25, .85], [-.8, 2.35, -.1, .9], [.15, 2.2, -.8, .85], [-.1, 2.15, .8, .8], [.1, 3.5, .05, .8]]; const tr = paint(new T.CylinderGeometry(.17, .34, 2, 9, 3), '#ffffff', '#ffffff'); paint(tr, trunk, trunk); return join([at(tr, 0, 1, 0), ...L.map(([x, y, z, r], i) => { const g = lump(r, fine, .42, seed + i * 3, lo, hi); const c = g.attributes.color, p = g.attributes.position, a = C(lo), b = C(hi), q = new T.Color(); for (let k = 0; k < p.count; k++) { q.copy(a).lerp(b, smooth(1.5, 4.1, p.getY(k) + y)); c.setXYZ(k, q.r, q.g, q.b); } return at(g, x, y, z); })]); },
   pine(lo, hi, trunk) { return join([at(paint(new T.CylinderGeometry(.14, .26, 1, 8), trunk), 0, .5, 0), ...[[1.25, 1.5, 1.4], [1, 1.35, 2.3], [.7, 1.2, 3.1]].map(([r, h, y]) => at(paint(new T.ConeGeometry(r, h, 14, 3), lo, hi), 0, y, 0))]); },
   mushroom(cap, dot) { const g = [at(paint(new T.CylinderGeometry(.2, .3, 1, 12), '#d9cdb8', '#fff8ea'), 0, .5, 0), at(paint(new T.SphereGeometry(.8, 24, 12, 0, 7, 0, 1.65), cap, cap).scale(1, .75, 1), 0, .85, 0)]; for (let i = 0; i < 7; i++) { const a = i * 2.4, r = i ? .5 : 0, y = Math.sqrt(Math.max(0, 1 - (r / .8) ** 2)) * .6; g.push(at(paint(new T.SphereGeometry(i ? .1 : .14, 8, 6), dot).scale(1, .5, 1), Math.cos(a) * r, .86 + y, Math.sin(a) * r)); } return join(g); },
   rock(lo, hi, seed) { return lump(.7, 2, .75, seed, lo, hi).scale(1, .75, 1); },

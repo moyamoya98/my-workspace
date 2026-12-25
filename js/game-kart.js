@@ -14,14 +14,15 @@ const keys = { ArrowLeft: -1, ArrowRight: 1 };
 export function openRace(cfg) {
   close(); deeper(); scrollTo(0, 0);
   const track = cfg.track, theme = THEMES[track.theme];
-  app.innerHTML = `<div id="race"><canvas id="road3d" aria-label="${track.name} 경주 화면"></canvas><button data-go="home" class="quit" aria-label="그만두기">✕</button><b id="place"></b><svg id="map" viewBox="0 0 100 100" aria-hidden="true"><path d="${mapPath(track.n)}" class="rim"/><path d="${mapPath(track.n)}" class="lane"/><g id="dots"></g></svg><div id="podium"></div><div id="fuel" aria-label="쿠키 게이지"><span></span><div><i></i></div></div><div id="feed" aria-live="off"></div><div class="hud"><b id="lap"></b><b id="clock"></b></div><div id="big" role="status"></div>
+  app.innerHTML = `<div id="race"><canvas id="road3d" aria-label="${track.name} 경주 화면"></canvas><div id="rush"></div>${s.flat ? '' : `<div id="grid"><b>${track.name}</b><span>경주장으로 가는 중…</span></div>`}<button data-go="home" class="quit" aria-label="그만두기">✕</button><b id="place"></b><svg id="map" viewBox="0 0 100 100" aria-hidden="true"><path d="${mapPath(track.n)}" class="rim"/><path d="${mapPath(track.n)}" class="lane"/><g id="dots"></g></svg><div id="podium"></div><div id="fuel" aria-label="쿠키 게이지"><span></span><div><i></i></div></div><div id="feed" aria-live="off"></div><div class="hud"><b id="lap"></b><b id="clock"></b></div><div id="big" role="status"></div>
 <button class="mode" data-act="mode">조작: ${s.kartPro ? '고수' : '쉬움'}</button><p id="tip">${cfg.tip ?? (s.kartPro ? '굽은 길에서 드리프트를 누르다 떼면 부스트!' : '◀ ▶ 를 누르고 있으면 움직여요. 쿠키 10개를 모으면 무적 대시!')}</p>
 ${s.kartPro ? `<div class="wheel"><div id="stick" role="slider" aria-label="방향" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0" tabindex="0"><span>◀</span><i></i><span>▶</span></div><div class="right"><button id="item" type="button" aria-label="아이템 없음" disabled></button><button id="drift" type="button">드리프트</button></div></div>`
     : '<div class="wheel easy"><button class="turn" data-turn="-1" aria-label="왼쪽">◀</button><button id="item" type="button" aria-label="아이템 없음" disabled></button><button class="turn" data-turn="1" aria-label="오른쪽">▶</button></div>'}</div>`;
-  const cv = $('#road3d'), c = cv.getContext('2d');
+  const cv = $('#road3d'), c = s.flat ? cv.getContext('2d') : null;
   const race = newRace(track, cfg.level, Math.random, { up: s.parts, solo: cfg.solo });
   for (const a of race.karts.slice(1)) rivals[a.who] ??= friendKart(a.who, RIVAL_COLOR[a.who])[0];
-  r = { cfg, track, trail: [], theme, cv, c, race, k: race.karts[0], place: 0, held: null, input: { steer: 0, drift: false, easy: !s.kartPro }, wait: 3.6, last: 0, acc: 0, bits: [], sky: 0, art: mochiKart(s.wear), cheer: cheerKart(s.wear), party: 0, paper: [], pts: mapPoints(track.n), flag: startFlag(mapPoints(track.n)), shown: '', shake: 0, off: new AbortController(), id: 0 };
+  r = { cfg, track, trail: [], theme, cv, c, race, k: race.karts[0], place: 0, held: null, input: { steer: 0, drift: false, easy: !s.kartPro }, wait: 3.6, last: 0, acc: 0, bits: [], sky: 0, art: mochiKart(s.wear), cheer: cheerKart(s.wear), party: 0, paper: [], pts: mapPoints(track.n), flag: startFlag(mapPoints(track.n)), shown: '', shake: 0, off: new AbortController(), id: 0, ready: !!s.flat };
+  if (!s.flat) scene3d(r);
   const sig = { signal: r.off.signal };
   if (s.kartPro) {
     const stick = $('#stick'), drift = $('#drift'); let pid = null;
@@ -43,9 +44,14 @@ ${s.kartPro ? `<div class="wheel"><div id="stick" role="slider" aria-label="방�
   addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); fire(); } if (keys[e.key]) r.input.steer = keys[e.key]; else if (e.key === ' ') { e.preventDefault(); r.input.drift = true; } }, sig);
   addEventListener('keyup', e => { if (keys[e.key]) r.input.steer = 0; else if (e.key === ' ') r.input.drift = false; }, sig);
   addEventListener('contextmenu', e => e.preventDefault(), sig);
-  const fit = () => { const b = cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); cv.width = b.width * d; cv.height = b.height * d; };
+  const fit = () => { if (!r?.c) return r?.three?.size(); const b = cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); cv.width = b.width * d; cv.height = b.height * d; };
   addEventListener('resize', fit, sig); fit();
   r.id = requestAnimationFrame(frame);
+}
+// 3D 경주장을 짓는다. 열 수 없는 기기에서는 그림 화면으로 바꾼다
+function scene3d(me) {
+  const { cfg, track } = me; import('./kart3d.js').then(async m => { await new Promise(f => setTimeout(f, 60)); if (r !== me) return; me.three = m.raceScene(me.cv, { track, hat: s.wear, colors: RIVAL_COLOR, ghost: cfg.ghost, art: itemArt }); me.three.size(); me.three.draw(me, .001, false); me.ready = true; me.last = 0; $('#grid')?.classList.add('off'); })
+    .catch(e => { console.warn(e); if (r !== me) return; me.three?.dispose(); me.three = null; const cv = me.cv.cloneNode(); me.cv.replaceWith(cv); me.cv = cv; me.c = cv.getContext('2d'); me.ready = true; $('#grid')?.remove(); dispatchEvent(new Event('resize')); });
 }
 // 미니맵의 출발선: 길을 가로지르는 바둑판 줄과 깃발
 function startFlag(m) {
@@ -56,16 +62,16 @@ function fire() {
   if (!r || r.wait > 0) return; const it = useItem(r.race, r.k); if (!it) return;
   play(it === 'rocket' ? 'smash' : 'good'); flash({ rocket: '로켓 슝!', jelly: '젤리 퐁!', bubble: '방울 발사!', shield: '보호막!' }[it]);
 }
-export function close() { if (!r) return; cancelAnimationFrame(r.id); r.off.abort(); r = null; }
+export function close() { if (!r) return; cancelAnimationFrame(r.id); r.off.abort(); r.three?.dispose(); r = null; }
 const big = t => { const e = $('#big'); if (r.shown !== t) { r.shown = t; e.textContent = t; e.classList.remove('hit'); void e.offsetWidth; e.classList.add('hit'); } };
 const flash = t => { const me = r; big(t); setTimeout(() => { if (r === me && r.shown === t) big(''); }, 700); };
 function frame(now) {
   if (!r) return;
   if (!r.cv.isConnected) return close(); // 결과 화면으로 넘어갔다
   r.id = requestAnimationFrame(frame);
-  const dt = r.last ? Math.min(.1, (now - r.last) / 1000) : 0; r.last = now; r.acc += dt; // 화면을 껐다 켜면 멈췄던 곳부터
+  const dt = r.last ? Math.min(.1, (now - r.last) / 1000) : 0; r.last = now; if (!r.ready) return; r.acc += dt; // 화면을 껐다 켜면 멈췄던 곳부터
   while (r.acc >= STEP) { r.acc -= STEP; tick(); if (!r) return; }
-  render();
+  if (r.three) { r.three.pace(dt); r.three.draw(r, dt, true); } else render(); hud();
 }
 function tick() {
   if (r.wait > 0) { const a = Math.ceil(r.wait - .6); r.wait -= STEP; const b = Math.ceil(r.wait - .6); if (r.wait <= 0) return; if (b !== a || !r.shown) { if (b > 0) { big(String(b)); play('tap'); } else if (r.shown !== '출발!') { big('출발!'); play('win'); } } if (r.wait > .6) return; }
@@ -91,7 +97,7 @@ function tick() {
   r.sky += segAt(track, k.z).curve * k.v / MAX * .0016;
   for (const b of r.bits) { b.x += b.vx * STEP; b.y += b.vy * STEP; b.vy += 900 * STEP; b.t -= STEP; } r.bits = r.bits.filter(b => b.t > 0);
 }
-function burst(color) { for (let i = 0; i < 12; i++) r.bits.push({ x: (Math.random() - .5) * 60, y: -20, vx: (Math.random() - .5) * 420, vy: -120 - Math.random() * 320, t: .6, color, w: 5 + Math.random() * 7 }); }
+function burst(color) { if (r.three) { if (color === '#d98a3a') r.three.hit(); return r.three.burst(color); } for (let i = 0; i < 12; i++) r.bits.push({ x: (Math.random() - .5) * 60, y: -20, vx: (Math.random() - .5) * 420, vy: -120 - Math.random() * 320, t: .6, color, w: 5 + Math.random() * 7 }); }
 // 결승선: 보상은 바로 저장하고, 화면에서는 잠시 축하한다
 const PARTY = 4200;
 function done() {
@@ -133,7 +139,7 @@ function render() {
     if (id < 3) for (let q = 0; q < 8; q++) quad((q + id) % 2 ? '#fff' : '#5b4256', a, b, a.W / 8, b.W / 8, a.W * (q / 4 - .875), b.W * (q / 4 - .875));
     clip = b.Y;
   }
-  const lap = Math.floor(k.z / track.length) + 1, put = (img, p, off, size, lift = 0) => { const sw = size * p.sc * w / 2, sh = sw * (img.height / img.width || 1), X = p.X + p.W * off, Y = p.Y - lift * p.sc * h * .42; if (Y - sh > p.clip || X + sw < 0 || X - sw > w || sw < 1) return; const cut = Math.max(0, Y - p.clip); if (cut >= sh || !img.width) return; c.drawImage(img, 0, 0, img.width, img.height * (1 - cut / sh), X - sw / 2, Y - sh, sw, sh - cut); };
+  const put = (img, p, off, size, lift = 0) => { const sw = size * p.sc * w / 2, sh = sw * (img.height / img.width || 1), X = p.X + p.W * off, Y = p.Y - lift * p.sc * h * .42; if (Y - sh > p.clip || X + sw < 0 || X - sw > w || sw < 1) return; const cut = Math.max(0, Y - p.clip); if (cut >= sh || !img.width) return; c.drawImage(img, 0, 0, img.width, img.height * (1 - cut / sh), X - sw / 2, Y - sh, sw, sh - cut); };
   const kartAt = Math.floor(k.z / SEG) - base; let drawn = false;
   // 움직이는 것들을 놓일 조각별로 모은다
   const live = {}, add = (z, x, img, size, lift, a) => { const q = (z - cam) / SEG; if (q > 4 && q < VIEW - 1) (live[Math.floor(q)] ??= []).push([q % 1, x, img, size, lift, a]); };
@@ -166,6 +172,10 @@ function render() {
   }
   if (!r.at) { r.at = {}; track.items.forEach((it, q) => (r.at[it.seg] ??= []).push([q, it])); }
   if (k.boost > .3) { c.strokeStyle = '#fffa'; c.lineWidth = 3 * u; for (let i = 0; i < 9; i++) { const a = i * .7 + k.z * .013, q = w * .34 + (i * 53 % 60) * u; c.beginPath(); c.moveTo(w / 2 + Math.cos(a) * q, hor + Math.sin(a) * q * .8); c.lineTo(w / 2 + Math.cos(a) * q * 1.35, hor + Math.sin(a) * q * 1.08); c.stroke(); } }
+  for (const q of r.paper) { if (q.y < 0 || q.y > 1) continue; c.save(); c.translate((q.x + Math.sin(q.a) * .02) * w, q.y * h); c.rotate(q.a); c.scale(1, Math.cos(q.a * 1.7)); c.fillStyle = q.c; c.fillRect(-q.w * u / 2, -q.w * u / 2, q.w * u, q.w * u); c.restore(); }
+}
+function hud() {
+  const { k, track } = r, lap = Math.floor(k.z / track.length) + 1, rush = k.boost > .3 && !r.party; if (rush !== r.rush) { r.rush = rush; $('#rush').classList.toggle('on', rush); }
   const place = k.done ? k.place : placeOf(r.race, k);
   $('#lap').textContent = `${Math.min(track.laps, lap)}/${track.laps} 바퀴`;
   const fuel = k.dash > 0 ? Math.ceil(k.dash / 2.4 * FULL) : k.fuel; if (fuel !== r.fuel) { r.fuel = fuel; const e = $('#fuel'); e.classList.toggle('on', k.dash > 0); e.querySelector('i').style.width = `${fuel / FULL * 100}%`; e.querySelector('span').textContent = k.dash > 0 ? '무적 대시!' : `쿠키 ${fuel}/${FULL}`; } $('#clock').textContent = clock(k.time);
@@ -174,7 +184,6 @@ function render() {
   if (k.item !== r.held) { r.held = k.item; const e = $('#item'); e.disabled = !k.item; e.innerHTML = k.item ? itemSvg(k.item) : ''; e.setAttribute('aria-label', k.item ? `${ITEMS[k.item]} 쓰기` : '아이템 없음'); }
   const dot = (a, me, col) => { const [x, y] = r.pts[Math.floor((a % track.length) / SEG)]; return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${me ? 7.5 : 4.5}" fill="${col}" stroke="#fff" stroke-width="${me ? 2.5 : 1.5}"/>`; };
   $('#dots').innerHTML = r.flag + r.race.karts.slice().reverse().map(a => dot(a.z, a === k, a === k ? '#ff3d6e' : RIVAL_COLOR[a.who])).join('');
-  for (const q of r.paper) { if (q.y < 0 || q.y > 1) continue; c.save(); c.translate((q.x + Math.sin(q.a) * .02) * w, q.y * h); c.rotate(q.a); c.scale(1, Math.cos(q.a * 1.7)); c.fillStyle = q.c; c.fillRect(-q.w * u / 2, -q.w * u / 2, q.w * u, q.w * u); c.restore(); }
 }
 function drawKart(w, h, u) {
   const { c, k } = r, size = 96 * u, bob = Math.sin(k.z / 260) * 1.6 * u * Math.min(1, k.v / MAX * 2), y = h * .4 + h * .42 / 1.42 + 8 * u - bob + (Math.abs(k.x) > 1.08 ? Math.sin(k.z / 60) * 3 * u : 0), look = k.steer < -.35 ? 0 : k.steer > .35 ? 2 : 1, img = r.party ? r.cheer : r.art[look], hop = r.party ? Math.abs(Math.sin(r.party * 6)) * 20 * u : 0;
@@ -192,6 +201,7 @@ const leave = () => close();
 const mode = d => { if (d.act === 'mode' && r) { s.kartPro = !s.kartPro; persist(); openRace(r.cfg); } }; // 조작을 바꾸면 처음부터 다시 달린다
 const map = n => { const h = THEMES[TRACKS[n - 1].theme]; return `<svg class="scene" viewBox="0 0 100 100" role="img" aria-label="${TRACKS[n - 1].name} 지도"><rect width="100" height="100" fill="${h.grass[0]}"/><path d="${mapPath(n)}" fill="none" stroke="#fff" stroke-width="9" stroke-linejoin="round"/><path d="${mapPath(n)}" fill="none" stroke="${h.edge[1]}" stroke-width="4" stroke-linejoin="round"/></svg>`; };
 const dots = n => '●'.repeat(Math.ceil(n / 2));
+export const testKart = () => r;
 export const kart = {
   id: 'kart', name: '씽씽! 구름 카트', desc: '친구들과 경주해요', total: TRACKS.length, live: true,
   label: n => `${TRACKS[n - 1].name} ${dots(n)}`, gold: () => false, thumb: map, icon: () => ICON,
