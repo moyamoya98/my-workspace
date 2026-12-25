@@ -4,7 +4,7 @@ export const W = 7, H = 8, MATCH_STAGES = 300, RAINBOW = 99;
 const kind = v => v === RAINBOW ? 0 : v % 10;
 export function matchSpec(n) {
   const gold = n % 10 === 0, kinds = n <= 10 ? 4 : n <= 120 ? 5 : 6, cookies = Math.min(40, 10 + Math.floor(n / 6)), thick = Math.min(16, Math.max(0, Math.floor((n - 20) / 14))) + (gold ? 6 : 0), m = gold ? 2 : 1;
-  const moves = Math.round({ 4: 9, 5: 13, 6: 17 }[kinds] + (cookies + thick) * { 4: .55, 5: .5, 6: .62 }[kinds]);
+  const moves = Math.round({ 4: 9, 5: 13, 6: 17 }[kinds] + (cookies + thick) * { 4: .55, 5: .5, 6: .7 }[kinds]) + (n % 3 === 2 && n > 10 ? Math.round(cookies * .2) : 0); // 양옆 모서리에 쿠키가 놓이는 모양은 횟수를 더 준다
   return { n, gold, kinds, cookies, thick, moves, xp: (22 + Math.round(cookies * 1.8)) * m, coins: (10 + Math.floor(cookies / 2)) * m };
 }
 export function matches(g) {

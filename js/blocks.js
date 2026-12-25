@@ -6,7 +6,7 @@ export const SHAPES = S.map(t => t.split('/').flatMap((row, r) => [...row].flatM
 const WEIGHT = SHAPES.map((s, i) => i === 0 ? 1 : i === 22 ? 1 : s.length === 5 ? 2 : 4);
 export function blockSpec(n) {
   const gold = n % 10 === 0, friends = Math.min(8, 3 + Math.floor(n / 30)), filler = Math.min(8, Math.floor(n / 20)), m = gold ? 2 : 1;
-  return { n, gold, friends, filler, par: Math.round(8 + friends * 1.8 + (gold ? 5 : 0)), xp: (18 + friends * 7) * m, coins: (8 + friends * 2) * m };
+  return { n, gold, friends, filler, par: Math.round(10 + friends * 1.8 + (gold ? 9 : 0)), xp: (18 + friends * 7) * m, coins: (8 + friends * 2) * m };
 }
 export function makeBlocks(n) {
   const sp = blockSpec(n), rnd = rng(n * 313), grid = Array(N * N).fill(0), rows = Array(N).fill(0), cols = Array(N).fill(0);

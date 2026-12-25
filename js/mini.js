@@ -55,7 +55,7 @@ export const MINIS = {
       const n = g.now, v = g.v + g.score * 1.5; n.x += g.dir * v * dt; if (n.x > 92) { n.x = 92; g.dir = -1; } if (n.x < 8) { n.x = 8; g.dir = 1; }
       if (io.taps.length) {
         const top = g.blocks.at(-1), off = n.x - top.x, perfect = Math.abs(off) < 2.6, w = perfect ? top.w : top.w - Math.abs(off);
-        if (w < 3) { fx(g, 'bad', n.x, 60, '와르르!'); g.over = true; return; }
+        if (w < 3) { fx(g, 'bad', n.x, 60, '와르르!'); g.t = g.time; pace(g, 24); g.over = true; return; /* 상대는 남은 시간을 마저 쌓는다 */ }
         const x = perfect ? top.x : top.x + off / 2; g.blocks.push({ x, w }); g.score++;
         if (!perfect) g.cuts.push({ x: off > 0 ? x + w / 2 + Math.abs(off) / 2 : x - w / 2 - Math.abs(off) / 2, w: Math.abs(off), t: 0 });
         fx(g, perfect ? 'smash' : 'good', x, 60, perfect ? '딱 맞았어요!' : ''); if (perfect) g.blocks.at(-1).w = Math.min(46, w + 1.5);
@@ -78,7 +78,7 @@ export const MINIS = {
         g.hp--; fx(g, 'crack', x, y);
         if (g.hp <= 0) { g.score++; fx(g, 'smash', 50, 80, '와장창!'); g.max = 5 + Math.floor(g.score / 3); g.hp = g.max; g.who = 1 + Math.floor(g.rnd() * 9); }
       }
-      pace(g, 15);
+      pace(g, 11.5);
     },
     bot: (g, k) => ({ x: null, taps: g.hot <= 0 && g.rnd() < (3.2 + k * 3) / 60 ? [[50, 80]] : [] }),
   },
@@ -140,9 +140,9 @@ export const MINIS = {
     init(g) { g.y = 75; g.v = 0; g.things = []; g.next = .3; g.run = 34 + g.L * 3; g.wave = g.rnd() * 6; g.n = 0; g.safe = 0; },
     step(g, io, dt) {
       g.up = !!io.down; g.v = clamp(g.v + (io.down ? -130 : 130) * dt, -50, 50); g.y += g.v * dt; if (g.y < 22) { g.y = 22; g.v = 0; } if (g.y > 132) { g.y = 132; g.v = 0; } g.safe = Math.max(0, g.safe - dt);
-      if ((g.next -= dt) <= 0 && g.t < g.time - 2) { g.next = 15 / g.run; g.wave += .24 + g.L * .012; const y = 74 + Math.sin(g.wave) * (22 + g.L * 1.6); g.n++; g.things.push({ x: 112, y, type: g.n % 14 === 0 ? 'gold' : 'star' }); if (g.n % Math.max(3, 9 - Math.floor(g.L * .6)) === 0) g.things.push({ x: 112, y: y > 74 ? y - 40 : y + 40, type: 'storm' }); }
-      g.things = g.things.filter(o => { o.x -= g.run * dt; const d = Math.hypot(o.x - 27, o.y - g.y); if (o.type === 'storm') { if (d < 15 && !g.safe) { g.safe = 1.2; add(g, -3, 27, g.y - 14); } } else if (d < 13) { add(g, o.type === 'gold' ? 3 : 1, o.x, o.y); return false; } return o.x > -20; });
-      pace(g, g.time * g.run / 15 * 1.02);
+      if ((g.next -= dt) <= 0 && g.t < g.time - 2) { g.next = 15 / g.run; g.wave += .24 + g.L * .008; const y = 74 + Math.sin(g.wave) * (22 + g.L * .8); g.n++; g.things.push({ x: 112, y, type: g.n % 14 === 0 ? 'gold' : 'star' }); if (g.n % Math.max(4, 9 - Math.floor(g.L * .5)) === 0) g.things.push({ x: 112, y: y > 74 ? y - 40 : y + 40, type: 'storm' }); }
+      g.things = g.things.filter(o => { o.x -= g.run * dt; const d = Math.hypot(o.x - 27, o.y - g.y); if (o.type === 'storm') { if (d < 15 && !g.safe) { g.safe = 1.2; add(g, -2, 27, g.y - 14); } } else if (d < 13) { add(g, o.type === 'gold' ? 3 : 1, o.x, o.y); return false; } return o.x > -20; });
+      pace(g, g.time * g.run / 15 * .88);
     },
     bot(g, k) { const o = g.things.find(o => o.type !== 'storm' && o.x > 27 + k * 6); return { x: null, taps: [], down: !!o && g.y + g.v * (.15 + k * .1) > o.y + (g.rnd() - .5) * 30 * (1 - k) }; },
   },
@@ -154,7 +154,7 @@ export const MINIS = {
       g.stun = Math.max(0, g.stun - dt); g.slide = Math.max(0, (g.slide || 0) - dt * 7); g.fly = g.fly.filter(o => (o.t += dt * 4) < 1);
       if (g.L > 5 && (g.swap -= dt) <= 0) { g.swap = 7.5 - g.L * .25; g.side.reverse(); g.stun = .55; fx(g, 'warn', 50, 40, '자리 바꿈!'); }
       for (const [x] of io.taps) { if (g.stun) continue; const i = x < 50 ? 0 : 1, k = g.line.shift(), ok = g.side[i] === k % 2; this.snack(g); g.slide = 1; g.fly.push({ k, i, t: 0 }); add(g, ok ? 1 : -1, i ? 80 : 20, 62); if (!ok) g.stun = .55; }
-      pace(g, 46);
+      pace(g, 38);
     },
     bot(g, k) { const i = g.side.indexOf(g.line[0] % 2); return { x: null, taps: !g.stun && g.rnd() < .022 + k * .014 ? [[(g.rnd() < .08 * (1 - k) ? 1 - i : i) ? 80 : 20, 80]] : [] }; },
   },
