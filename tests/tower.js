@@ -1,0 +1,13 @@
+// 별빛 탑, 도감, 부탁, 별 기술 고르기
+import assert from 'node:assert/strict';
+import { offline } from './game.js';
+await offline(async (p, { read, shot }) => {
+  await p.evaluate(() => { const s = JSON.parse(localStorage['mochi-save']); s.story = { book: 2, film: true, bag: ['lamp'], kills: {}, skill: 'nova', favors: 0, tower: 0, lv: 12, xp: 0, candy: 300, wear: { weapon: 'mush', coat: 'bark', charm: 'leaf' }, own: ['stick', 'candy', 'mush', 'bark', 'leaf'], up: {}, ch: 2, step: 0, done: { 1: true }, open: {}, pieces: 1 }; localStorage['mochi-save'] = JSON.stringify(s); Storage.prototype.setItem = () => {}; });
+  await p.reload(); await p.waitForSelector('.door'); await p.click('[data-go=story]'); await p.click('[data-act=book]'); await shot('t-book'); await p.click('[data-act=map]');
+  const T = f => p.evaluate(`import('./js/game-story.js').then(m => { const r = m.default.test(); return (${f})(r); })`), ready = () => p.waitForSelector('#curtain', { state: 'detached' });
+  await p.click('[data-act=tower]'); await ready(); await T(r => { r.g.p.skill = 'rain'; r.g.hero.star = 1; r.g.hero.hp = r.g.hero.max; }); await p.keyboard.press('x'); await p.waitForTimeout(1500); await shot('t-rain');
+  await T(r => { r.g.foes.forEach(f => { f.hp = 1; f.x = r.g.hero.x; f.z = r.g.hero.z - 1; }); }); await p.waitForSelector('.pick'); await shot('t-pick'); await p.click('[data-act=bless]'); await p.waitForFunction(() => document.querySelector('#quest').textContent.includes('2층'));
+  await p.click('#bag'); await p.click('[data-id=whirl]'); assert.ok(await p.$('[data-id=whirl].picked')); await shot('t-skill'); await p.click('[data-act=close]'); await T(r => { r.g.hero.inv = 0; r.g.hero.hp = 0; r.g.hero.down = .1; }); await p.waitForSelector('.end:has-text("층까지 올랐어요")'); await p.click('[data-act=map]');
+  await p.click('[data-ch="1"]'); await ready(); await T(r => { const q = r.g.w.pals.cat; r.g.hero.x = q.x + 1; r.g.hero.z = q.z + 1.8; }); await p.waitForSelector('#hit.chat'); await p.keyboard.press(' '); await p.waitForSelector('[data-act=line]'); for (let k = 0; k < 8 && await p.$('[data-act=line]:visible'); k++) await p.click('[data-act=line]', { timeout: 3000 }).catch(() => {});
+  await p.waitForFunction(() => document.querySelector('#quest').textContent.includes('부탁')); await shot('t-favor'); const info = await T(r => [r.st.r.info.render.calls, r.st.r.info.render.triangles]); console.log('그리기', info.join(' / ')); assert.ok(info[0] < 330, `그리기 횟수 ${info}`);
+}, '탑 테스트 통과: 탑, 도감, 기술, 부탁', { flat: false, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });

@@ -15,6 +15,7 @@ export function rand(seed) { let a = seed * 2654435761 >>> 0; return () => { a =
 export function clay(color, o = {}) {
   const m = new T.MeshStandardMaterial({ color, roughness: o.rough ?? .78, metalness: o.metal ?? 0, vertexColors: !!o.vertex, emissive: o.glow ?? 0, emissiveIntensity: o.power ?? 1, transparent: !!o.alpha, opacity: o.alpha ?? 1, side: o.double ? T.DoubleSide : 0, map: o.map ?? null, envMapIntensity: o.env ?? 1 });
   const see = !!o.see, rim = C(o.rim ?? '#ffffff'), k = o.rimPower ?? .28, wind = o.wind ?? 0;
+  m.userData = { rim: o.rim ?? '#ffffff', rimK: k };
   m.onBeforeCompile = s => {
     s.uniforms.uRim = { value: rim }; s.uniforms.uK = { value: k }; s.uniforms.uTime = clock;
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uRim; uniform float uK;').replace('#include <opaque_fragment>', 'float rimv = pow(1. - saturate(dot(normal, normalize(vViewPosition))), 2.6); outgoingLight += uRim * rimv * uK;\n#include <opaque_fragment>');
@@ -29,6 +30,14 @@ export function clay(color, o = {}) {
   };
   m.customProgramCacheKey = () => `clay${wind}${see}`;
   return m;
+}
+// 움직이지 않는 부품들을 한 덩어리로 합쳐 그리는 횟수를 줄인다
+export function fuse(G) {
+  const list = G.children.filter(o => o.isMesh && !o.isInstancedMesh && o.visible && !o.material.transparent && !o.material.map && !o.children.length && !o.userData.keep); if (list.length < 2) return G; const sets = new Map(), q = new T.Color(), w = new T.Color();
+  for (const o of list) { const m = o.material, k = `${m.isMeshBasicMaterial ? 'b' : ''}${m.emissive?.getHex() && m.emissiveIntensity > .3 ? m.emissive.getHex() : ''}${m.metalness > .3}${m.roughness < .3}${m.side}${o.castShadow}`; if (!sets.has(k)) sets.set(k, []); sets.get(k).push(o); }
+  for (const s of sets.values()) { if (s.length < 2) continue; const m = s[0].material, gs = s.map(o => { o.updateMatrix(); let g = o.geometry.clone(); g = g.index ? g.toNonIndexed() : g; const n = g.attributes.position.count, old = o.material.vertexColors && g.attributes.color, c = new Float32Array(n * 3); q.copy(o.material.color); if (o.material.emissive && o.material.emissiveIntensity <= .3) q.add(w.copy(o.material.emissive).multiplyScalar(o.material.emissiveIntensity * .5)); for (let i = 0; i < n; i++) { c[i * 3] = q.r * (old ? old.getX(i) : 1); c[i * 3 + 1] = q.g * (old ? old.getY(i) : 1); c[i * 3 + 2] = q.b * (old ? old.getZ(i) : 1); } g.setAttribute('color', new T.Float32BufferAttribute(c, 3)); for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'color'].includes(k)) g.deleteAttribute(k); return g.applyMatrix4(o.matrix); });
+    const mat = m.isMeshBasicMaterial ? new T.MeshBasicMaterial({ vertexColors: true }) : clay('#ffffff', { vertex: true, rough: m.roughness, metal: m.metalness, glow: m.emissiveIntensity > .3 ? m.emissive : 0, power: m.emissiveIntensity, env: m.envMapIntensity, double: m.side === T.DoubleSide, rim: m.userData.rim, rimPower: m.userData.rimK }), o = new T.Mesh(T.mergeVertices(T.mergeGeometries(gs), 1e-4), mat); o.castShadow = s[0].castShadow; o.receiveShadow = true; G.remove(...s); G.add(o); }
+  return G;
 }
 export const mesh = (g, m, x = 0, y = 0, z = 0, sx = 1, sy = sx, sz = sx) => { const o = new T.Mesh(g, m); o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.castShadow = true; o.receiveShadow = true; return o; };
 const ball = (r = 1, a = 24, b = 16) => new T.SphereGeometry(r, a, b);
@@ -117,13 +126,15 @@ export function island(m, blobs, route, land, depth = 1) {
   const back = []; for (let i = 0; i < idx.length; i += 3) back.push(idx[i], idx[i + 2], idx[i + 1]); const g2 = mk(bot, back); g2.setAttribute('color', new T.Float32BufferAttribute(bc, 3)); g2.computeVertexNormals();
   const t1 = new T.Mesh(g1, clay('#ffffff', { map: tex, rough: .95, rim: m.grass[2], rimPower: .12, env: .7 })); t1.receiveShadow = true; const t2 = new T.Mesh(g2, clay('#ffffff', { vertex: true, rough: 1, rimPower: .1 })); G.add(t1, t2); return G;
 }
+// 넓은 섬은 앞뒤로 나누어, 화면 밖 구역을 건너뛰게 한다
+export function strips(geo, mat, spots, o) { const G = new T.Group(), by = new Map(); for (const s of spots) { const k = Math.floor(s[2] / 14); if (!by.has(k)) by.set(k, []); by.get(k).push(s); } for (const l of by.values()) G.add(scatter(geo, mat, l, o)); return G; }
 // 같은 모양을 여러 곳에 한 번에 그린다. spots: [x, y, z, 크기, 돌림, 세로배율?]
 export function scatter(geo, mat, spots, { shadow = true, colors, flat: o0 = false } = {}) {
   const o = new T.InstancedMesh(geo, mat, spots.length), d = new T.Object3D(); spots.forEach(([x, y, z, s = 1, a = 0, t = 1], i) => { d.position.set(x, y, z); d.rotation.set(0, a, 0); d.scale.set(s, s * t, s); d.updateMatrix(); o.setMatrixAt(i, d.matrix); if (colors) o.setColorAt(i, C(colors[i % colors.length])); });
   o.castShadow = shadow; o.receiveShadow = !o0; o.computeBoundingSphere(); return o;
 }
 export const GEO = {
-  tree(lo, hi, trunk, seed = 1) { const L = [[0, 2.7, 0, 1.25], [.85, 2.25, .25, .85], [-.8, 2.35, -.1, .9], [.15, 2.2, -.8, .85], [-.1, 2.15, .8, .8], [.1, 3.5, .05, .8]]; const tr = paint(new T.CylinderGeometry(.17, .34, 2, 9, 3), '#ffffff', '#ffffff'); paint(tr, trunk, trunk); return join([at(tr, 0, 1, 0), ...L.map(([x, y, z, r], i) => { const g = lump(r, 4, .42, seed + i * 3, lo, hi); const c = g.attributes.color, p = g.attributes.position, a = C(lo), b = C(hi), q = new T.Color(); for (let k = 0; k < p.count; k++) { q.copy(a).lerp(b, smooth(1.5, 4.1, p.getY(k) + y)); c.setXYZ(k, q.r, q.g, q.b); } return at(g, x, y, z); })]); },
+  tree(lo, hi, trunk, seed = 1) { const L = [[0, 2.7, 0, 1.25], [.85, 2.25, .25, .85], [-.8, 2.35, -.1, .9], [.15, 2.2, -.8, .85], [-.1, 2.15, .8, .8], [.1, 3.5, .05, .8]]; const tr = paint(new T.CylinderGeometry(.17, .34, 2, 9, 3), '#ffffff', '#ffffff'); paint(tr, trunk, trunk); return join([at(tr, 0, 1, 0), ...L.map(([x, y, z, r], i) => { const g = lump(r, 3, .42, seed + i * 3, lo, hi); const c = g.attributes.color, p = g.attributes.position, a = C(lo), b = C(hi), q = new T.Color(); for (let k = 0; k < p.count; k++) { q.copy(a).lerp(b, smooth(1.5, 4.1, p.getY(k) + y)); c.setXYZ(k, q.r, q.g, q.b); } return at(g, x, y, z); })]); },
   pine(lo, hi, trunk) { return join([at(paint(new T.CylinderGeometry(.14, .26, 1, 8), trunk), 0, .5, 0), ...[[1.25, 1.5, 1.4], [1, 1.35, 2.3], [.7, 1.2, 3.1]].map(([r, h, y]) => at(paint(new T.ConeGeometry(r, h, 14, 3), lo, hi), 0, y, 0))]); },
   mushroom(cap, dot) { const g = [at(paint(new T.CylinderGeometry(.2, .3, 1, 12), '#d9cdb8', '#fff8ea'), 0, .5, 0), at(paint(new T.SphereGeometry(.8, 24, 12, 0, 7, 0, 1.65), cap, cap).scale(1, .75, 1), 0, .85, 0)]; for (let i = 0; i < 7; i++) { const a = i * 2.4, r = i ? .5 : 0, y = Math.sqrt(Math.max(0, 1 - (r / .8) ** 2)) * .6; g.push(at(paint(new T.SphereGeometry(i ? .1 : .14, 8, 6), dot).scale(1, .5, 1), Math.cos(a) * r, .86 + y, Math.sin(a) * r)); } return join(g); },
   rock(lo, hi, seed) { return lump(.7, 2, .75, seed, lo, hi).scale(1, .75, 1); },
@@ -147,14 +158,14 @@ export function motes(n, color, box, size = .16, rise = .25) {
   const o = new T.Points(g, m); o.frustumCulled = false; return o;
 }
 // 섬을 꾸민다: 나무, 풀, 꽃, 바위, 구름, 떠다니는 빛. rich: 풀의 양
-export function dress(st, { blobs, route, land, seed = 1, clear = [], rich = 1, trees = 30, back = true }) {
+export function dress(st, { blobs, route, land, seed = 1, clear = [], open = [], rich = 1, trees = 30, back = true }) {
   const m = st.m, r = rand(seed * 31 + 7), G = new T.Group(), xs = blobs.map(b => [b[0], b[2]]), zs = blobs.map(b => [b[1], b[2]]), x0 = Math.min(...xs.map(q => q[0] - q[1])), x1 = Math.max(...xs.map(q => q[0] + q[1])), z0 = Math.min(...zs.map(q => q[0] - q[1])), z1 = Math.max(...zs.map(q => q[0] + q[1])), vc = (o = {}) => clay('#ffffff', { vertex: true, ...o });
-  const spots = (n, { near = 0, edge = [1.2, 99], size = [1, 1], gap = 0, sink = .05, free = 0 }) => { const o = []; let t = 0; while (o.length < n && t++ < n * 30) { const x = mix(x0, x1, r()), z = mix(z0, z1, r()), d = land.f(x, z); if (d < edge[0] || d > edge[1] || pathDist(route, x, z) < near || clear.some(([a, b, q]) => Math.hypot(x - a, z - b) < q + free) || (gap && o.some(p => Math.hypot(p[0] - x, p[2] - z) < gap))) continue; o.push([x, land.y(x, z) - sink, z, mix(size[0], size[1], r()), r() * 6.28]); } return o; };
+  const spots = (n, { near = 0, edge = [1.2, 99], size = [1, 1], gap = 0, sink = .05, free = 0 }) => { const o = []; let t = 0; while (o.length < n && t++ < n * 30) { const x = mix(x0, x1, r()), z = mix(z0, z1, r()), d = land.f(x, z); if (d < edge[0] || d > edge[1] || pathDist(route, x, z) < near || clear.some(([a, b, q]) => Math.hypot(x - a, z - b) < q + free) || ((free || gap) && open.some(([a, b]) => Math.hypot(x - a, z - b) < (gap ? 7.5 : 3.4))) || (gap && o.some(p => Math.hypot(p[0] - x, p[2] - z) < gap))) continue; o.push([x, land.y(x, z) - sink, z, mix(size[0], size[1], r()), r() * 6.28]); } return o; };
   G.add(island(m, blobs, route, land));
   const snowy = m === MOOD.snow, T3 = spots(trees, { near: 4.2, edge: [1.5, 4.6], size: [.85, 1.35], gap: 2.6 });
-  m.leaf.forEach((l, i) => { const s = T3.filter((_, k) => k % 3 === i); if (s.length) G.add(scatter(snowy || (m === MOOD.forest && i === 1) ? GEO.pine(l[0], l[1], m.trunk) : GEO.tree(l[0], l[1], m.trunk, i + seed), vc({ wind: .012, rough: .9, see: true }), s)); });
-  G.add(scatter(GEO.grass(m.grass[0], m.grass[2]), vc({ double: true, wind: .35, rough: 1, rimPower: 0 }), spots(Math.round(blobs.length * 820 * rich), { near: 1.75, size: [.7, 1.45] }), { shadow: false }));
-  G.add(scatter(GEO.flower(), vc({ wind: .1 }), spots(blobs.length * 26, { near: 1.8, size: [.8, 1.3] }), { colors: m.flower, shadow: false }), scatter(GEO.rock(m.rock[0], m.path, seed + 2), vc(), spots(blobs.length * 3, { near: 2.6, size: [.35, .9], free: .5 })), scatter(GEO.bush(...m.leaf[1], seed), vc({ wind: .02, see: true }), spots(blobs.length * 3, { near: 3, edge: [1.2, 5], size: [.7, 1.2], free: .5 })));
+  m.leaf.forEach((l, i) => { const s = T3.filter((_, k) => k % 3 === i); if (s.length) G.add(strips(snowy || (m === MOOD.forest && i === 1) ? GEO.pine(l[0], l[1], m.trunk) : GEO.tree(l[0], l[1], m.trunk, i + seed), vc({ wind: .012, rough: .9, see: true }), s)); });
+  G.add(strips(GEO.grass(m.grass[0], m.grass[2]), vc({ double: true, wind: .35, rough: 1, rimPower: 0 }), spots(Math.round(blobs.length * 700 * rich), { near: 1.75, size: [.7, 1.45] }), { shadow: false }));
+  G.add(strips(GEO.flower(), vc({ wind: .1 }), spots(blobs.length * 26, { near: 1.8, size: [.8, 1.3] }), { colors: m.flower, shadow: false }), scatter(GEO.rock(m.rock[0], m.path, seed + 2), vc(), spots(blobs.length * 3, { near: 2.6, size: [.35, .9], free: .5 })), scatter(GEO.bush(...m.leaf[1], seed), vc({ wind: .02, see: true }), spots(blobs.length * 3, { near: 3, edge: [1.2, 5], size: [.7, 1.2], free: .5 })));
   if (m === MOOD.forest || m === MOOD.meadow) G.add(scatter(GEO.mushroom(...(m === MOOD.forest ? ['#5fe0ff', '#ffffff'] : ['#ff6f5e', '#ffffff'])), vc(m === MOOD.forest ? { glow: '#1f8fd0', power: .55 } : {}), spots(blobs.length * 4, { near: 2.2, size: [.3, .85], free: .3 })));
   if (m === MOOD.night || m === MOOD.snow) G.add(scatter(GEO.crystal(m === MOOD.night ? '#7a5cff' : '#6fb8f0', '#eafcff'), vc({ rough: .12, env: 2, glow: m === MOOD.night ? '#6a3cff' : '#2a80d0', power: .3 }), spots(blobs.length * 4, { near: 2.6, size: [.6, 1.3], free: .4 })));
   if (back) {

@@ -160,10 +160,19 @@ test('미니게임: 1단계는 서툴러도 순위권, 가만히 있으면 1등 
 });
 test('어드벤처: 처음부터 끝까지 이야기를 깰 수 있음, 장비와 레벨이 자람', () => {
   for (const skill of [0, 1]) { const p = Q.freshHero();
-    for (let ch = 1; ch <= Q.CHAPTERS.length; ch++) { const g = Q.newQuest(p, ch, rng(ch + skill)); let n = 0; while (!p.done[ch] && n++ < 60 * 900) { Q.step(g, Q.player(g, skill)); if (g.talk) Q.next(g); g.out = []; assert.ok(g.w.field(g.hero.x, g.hero.z) > -1, '섬 밖'); } assert.ok(p.done[ch], `${ch}장 ${p.step}단계에서 막힘`); }
-    assert.ok(p.lv >= 12 && p.own.length >= 6); assert.equal(p.pieces, 5); }
+    for (let ch = 1; ch <= Q.CHAPTERS.length; ch++) { const g = Q.newQuest(p, ch, rng(ch + skill)); let n = 0; while (!p.done[ch] && n++ < 60 * 900) { Q.step(g, Q.player(g, skill)); if (g.talk) { const q = Q.stepOf(g); if (g.after === 'shop' && q.kind === 'buy') Q.buy(g, q.item); Q.answer(g); } g.out = []; assert.ok(g.w.field(g.hero.x, g.hero.z) > -1, '섬 밖'); } assert.ok(p.done[ch], `${ch}장 ${p.step}단계에서 막힘`); }
+    assert.ok(p.lv >= 10 && p.own.length >= 5); assert.equal(p.pieces, 5); }
 });
 test('어드벤처: 가만히 있으면 쓰러지고 마을에서 깨어남, 보물은 한 번만', () => {
-  const p = Q.freshHero(), g = Q.newQuest(p, 1, rng(3)), f = g.foes[0]; g.hero.x = f.x; g.hero.z = f.z + 1; const seen = new Set(); for (let i = 0; i < 60 * 90; i++) { Q.step(g, { x: 0, z: 0 }); g.out.forEach(e => seen.add(e.e)); g.out = []; } assert.ok(seen.has('faint') && seen.has('wake'));
+  const p = Q.freshHero(), g = Q.newQuest(p, 1, rng(3)), f = g.foes[0]; g.hero.x = f.x; g.hero.z = f.z + 1; const seen = new Set(); f.awake = true; for (let i = 0; i < 60 * 90; i++) { g.hero.atk = 9; Q.step(g, { x: 0, z: 0 }); g.out.forEach(e => seen.add(e.e)); g.out = []; } assert.ok(seen.has('faint') && seen.has('wake'));
   const c = g.w.chests[0], candy = p.candy; g.hero.x = c.x; g.hero.z = c.z + 1; Q.step(g, { x: 0, z: 0 }); assert.ok(p.candy > candy); const now = p.candy; for (let i = 0; i < 20; i++) Q.step(g, { x: 0, z: 0 }); assert.equal(p.candy, now);
+});
+test('별빛 탑: 강할수록 높이 오르고 언젠가는 끝남. 부탁과 기술, 예전 저장', () => {
+  const run = (lv, rank, seed, skill = 'nova') => { const p = { ...Q.freshHero(), lv, skill }; for (const [id, [slot, , r]] of Object.entries(Q.GEAR)) if (r <= rank) p.wear[slot] = id; const g = Q.newTower(p, 1, rng(seed)); let n = 0, end = false; while (!end && n++ < 60 * 1500) { Q.step(g, Q.player(g, .6)); for (const e of g.out) { if (e.e === 'fall') end = true; if (e.e === 'floor') { assert.equal(g.pick.length, 3); Q.bless(g, g.pick[0]); Q.climb(g); } } g.out = []; } assert.ok(end, '끝나지 않는 탑'); return g.floor; };
+  const low = run(3, 1, 5), high = run(20, 5, 5); assert.ok(low >= 5 && high > low, `${low} ${high}`); for (const k of Object.keys(Q.SKILLS)) assert.ok(run(12, 3, 9, k) >= 10, k);
+  const p = { ...Q.freshHero(), lv: 6, ch: 2, done: { 1: true } }, g = Q.newQuest(p, 1, rng(2)); let n = 0; while (p.favors < 4 && n++ < 60 * 600) { Q.step(g, Q.player(g, .6)); if (g.talk) Q.answer(g); g.out = []; } assert.equal(p.favors, 4); assert.ok(Q.marksOf(p) > 0);
+});
+test('이야기책: 말하는 이와 물건이 모두 있고, 정답은 하나, 싸움보다 이야기가 많음', () => {
+  for (const c of Q.CHAPTERS) { const n = k => c.steps.filter(q => q.kind === k).length; assert.ok(n('beat') <= 1 && n('boss') === 1 && n('talk') >= 5); assert.equal(c.zones.length, 6);
+    for (const q of c.steps) { if (q.kind === 'talk' && q.who !== 'star') assert.ok(q.who in c.cast, q.text); if (q.kind === 'buy') assert.ok(c.goods.includes(q.item) && 'snail' in c.cast); if (q.gift) assert.ok(Q.GEAR[q.gift]); for (const l of q.lines ?? []) { const say = l.q ? [`${l.who}|${l.q}`, ...l.o.map(o => o[1])] : [l]; if (l.q) assert.ok(l.o.filter(o => o[2]).length <= 1 && l.o.length <= 3); for (const x of say) assert.ok(Q.NAMES[x.split('|')[0]], x); } } for (const k of Object.keys(c.cast)) assert.ok(c.chat[k], k); }
 });

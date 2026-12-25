@@ -11,19 +11,19 @@ import match from './game-match.js';
 import road from './game-road.js';
 import { kart, cup, time, garage, upgrade } from './game-kart.js';
 import story from './game-story.js';
-import { door, intro, poke, stop } from './home.js';
+import { cut, door, intro, poke, stop } from './home.js';
 import { party, partyIsle } from './game-party.js';
 import { BADGES, award, daily, dayKey, taskText, DAILY_COINS } from './quests.js';
 
 for (const g of [kart, cup, time, match, friends, blocks, road, jars, push, ice, ...party]) games[g.id] = g;
 const PAGE = 12;
-let active = null, atHome = false, stale = false, skip = null;
+let active = null, atHome = false, stale = false;
 sound.mute = s.mute;
 document.body.insertAdjacentHTML('afterbegin', sprites());
 const leave = () => { active?.leave(); active = null; atHome = false; stop(); music(''); };
 // 새 버전을 받으면 처음 화면에서만 바꿔서, 하던 게임이 끊기지 않게 한다
 const refresh = () => { if (stale && atHome) { persist(); location.reload(); } };
-addEventListener('popstate', () => { persist(); skip = null; home(); });
+addEventListener('popstate', () => { persist(); home(); });
 
 function home() {
   leave(); atHome = true; refresh();
@@ -41,7 +41,7 @@ function today() {
   app.innerHTML = `${top('오늘의 모험')}<section class="today"><h2>오늘 할 일 <small>도장 ${s.stamps}개</small></h2>${d.tasks.map(t => `<p class="${t.have >= t.goal ? 'done' : ''}"><span>${taskText(t, games)}</span><b>${t.have >= t.goal ? '완료' : `${t.have}/${t.goal}`}</b></p>`).join('')}<small>${d.paid ? '오늘 도장을 받았어요. 내일 또 만나요!' : `셋 다 하면 도장과 ${DAILY_COINS} 코인`}</small></section>${d.tasks.filter(t => t.game && games[t.game] && t.have < t.goal).map(t => panel(games[t.game])).join('')}`;
 }
 function more() { leave(); deeper(); app.innerHTML = `${top('설정')}<div class="cards"><button class="card" data-go="mute"><b>소리 ${s.mute ? '꺼짐' : '켜짐'}</b><small>눌러서 바꾸기</small></button><button class="card" data-go="flat"><b>3D 대문 ${s.flat ? '꺼짐' : '켜짐'}</b><small>끄면 배터리를 아껴요</small></button><button class="card" data-go="intro"><b>인트로 다시 보기</b><small>별나무 이야기</small></button></div>`; }
-const film = () => { leave(); deeper(); skip = intro(() => { skip = null; if (history.state?.in) history.back(); else home(); }); };
+const film = () => { leave(); deeper(); intro(() => { if (history.state?.in) history.back(); else home(); }); };
 function list(id, p = Math.floor((next(id) - 1) / PAGE)) {
   leave(); deeper();
   const g = games[id], open = next(id), stars = starsOf(id);
@@ -93,7 +93,7 @@ document.addEventListener('click', e => {
   else if (d.go === 'more') more();
   else if (d.go === 'poke') poke();
   else if (d.go === 'intro') film();
-  else if (d.go === 'skip') skip?.();
+  else if (d.go === 'skip') cut();
   else if (d.go === 'flat') { s.flat = !s.flat; persist(); play('tap'); more(); }
   else if (d.go === 'mute') { s.mute = sound.mute = !s.mute; persist(); play('tap'); more(); }
   else if (d.play) start(d.play, saved(d.play)?.n ?? next(d.play));

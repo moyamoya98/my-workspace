@@ -6,9 +6,9 @@ import { app, $, s, persist } from './ui.js';
 let live = null; // 지금 떠 있는 3D 배경
 const LOGO = '<div class="logo" role="heading" aria-level="1" aria-label="모찌의 구름섬 여행"><small>모찌의</small><b><span>구</span><span>름</span><span>섬</span> <span>여</span><span>행</span></b></div>';
 export function stop() { live?.end(); live = null; }
-function run(cv, make, step) {
+function run(cv, make, step, fail) {
   const me = { over: false, id: 0, scene: null, end() { me.over = true; cancelAnimationFrame(me.id); removeEventListener('resize', fit); me.scene?.dispose(); } }, fit = () => me.scene?.size(); live = me;
-  make().then(sc => { if (me.over) return sc.dispose(); me.scene = sc; sc.size(); addEventListener('resize', fit); let last = 0; const f = now => { if (me.over) return; if (!cv.isConnected) return stop(); me.id = requestAnimationFrame(f); const dt = last ? Math.min(.1, (now - last) / 1000) : 0; last = now; step(sc, dt, me); }; me.id = requestAnimationFrame(f); }).catch(e => { console.warn(e); if (!me.over) { s.flat = true; cv.remove(); } });
+  make().then(sc => { if (me.over) return sc.dispose(); me.scene = sc; sc.size(); addEventListener('resize', fit); let last = 0; const f = now => { if (me.over) return; if (!cv.isConnected) return stop(); me.id = requestAnimationFrame(f); const dt = last ? Math.min(.1, (now - last) / 1000) : 0; last = now; step(sc, dt, me); }; me.id = requestAnimationFrame(f); }).catch(e => { console.warn(e); if (!me.over) { s.flat = true; cv.remove(); fail?.(); } });
   return me;
 }
 const tile = (go, name, sub, art) => `<button class="tile ${go}" data-go="${go}">${art}<b>${name}</b><small>${sub}</small></button>`;
@@ -21,11 +21,16 @@ export function door({ kart, party, puzzle, today, badge }) {
   if (cv) run(cv, () => import('./title3d.js').then(m => m.titleScene(cv, s.wear)), (sc, dt) => { sc.st.pace(dt); sc.frame(dt); sc.st.draw(); cv.classList.add('on'); });
 }
 export function poke() { play('good'); live?.scene?.poke?.(); }
-export function intro(done) {
-  stop(); s.seen = true; persist(); app.innerHTML = '<div class="film"><canvas aria-hidden="true"></canvas><p id="line" role="status"></p><div class="tap">화면을 누르면 소리가 나요</div><button data-go="skip">건너뛰기</button></div>';
-  const cv = $('.film canvas'), box = $('.film'); let t = 0, lines = [], len = 99, end = false, boom = false; music('tale'); const quit = () => { if (end) return; end = true; stop(); done(); }; box.addEventListener('pointerdown', () => { wake(); $('.tap')?.remove(); });
-  const me = run(cv, () => import('./intro3d.js').then(m => { lines = m.LINES; len = m.LENGTH; return m.introScene(cv, s.wear); }), (sc, dt) => {
+// 영상 상영. 게임과 같은 3D 무대에서 바로 그린다
+const FILMS = { intro: { file: () => import('./intro3d.js'), make: 'introScene', boom: 11.6, white: [29.2, 29.75], logo: 37 }, prologue: { file: () => import('./prologue3d.js'), make: 'prologueScene', boom: 11.4 } };
+export const cut = () => skip?.();
+let skip = null;
+export function film(name, done) {
+  stop(); const F = FILMS[name]; app.innerHTML = '<div class="film"><canvas aria-hidden="true"></canvas><p id="line" role="status"></p><div class="tap">화면을 누르면 소리가 나요</div><button data-go="skip">건너뛰기</button></div>';
+  const cv = $('.film canvas'), box = $('.film'); let t = 0, lines = [], len = 99, boom = false; music('tale'); const quit = () => { if (skip !== quit) return; skip = null; stop(); if (box.isConnected) done(); }; skip = quit; box.addEventListener('pointerdown', () => { wake(); $('.tap')?.remove(); });
+  run(cv, () => F.file().then(m => { lines = m.LINES; len = m.LENGTH; return m[F.make](cv, s.wear); }), (sc, dt) => {
     t += dt; sc.pace(dt); sc.draw(t); cv.classList.add('on'); const l = lines.find(([a, b]) => t >= a && t < b), e = $('#line'), text = l?.[2] ?? ''; if (e.textContent !== text) { e.textContent = text; e.classList.remove('in'); void e.offsetWidth; e.classList.add('in'); }
-    if (t > 11.6 && !boom) { boom = true; play('smash'); play('slam'); navigator.vibrate?.(120); } box.classList.toggle('white', (t > 29.2 && t < 29.75) || t > len - .7); if (t > 37 && !$('.film .logo')) box.insertAdjacentHTML('beforeend', LOGO); if (t > len) quit();
-  }); setTimeout(() => { if (s.flat && !me.scene) quit(); }, 6000); return quit;
+    if (t > F.boom && !boom) { boom = true; play('smash'); play('slam'); navigator.vibrate?.(120); } box.classList.toggle('white', (F.white && t > F.white[0] && t < F.white[1]) || t > len - .7); if (F.logo && t > F.logo && !$('.film .logo')) box.insertAdjacentHTML('beforeend', LOGO); if (t > len) quit();
+  }, quit);
 }
+export function intro(done) { s.seen = true; persist(); film('intro', done); }

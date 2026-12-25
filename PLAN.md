@@ -14,9 +14,10 @@
 - 외부 서버, CDN, 글꼴에 의존하지 않는다. 3D 엔진(three.js, MIT)은 js/vendor 에 함께 담는다
 - 저장 데이터 형식을 바꿀 때는 기존 저장을 이어받는다
 - 파일을 추가하면 sw.js 의 목록과 버전을 함께 고친다
-- `node --test tests/*.test.js` 와 `node tests/browser.js`, `node tests/kart.js`, `node tests/cup.js`, `node tests/party.js`, `node tests/story.js`, `node tests/boss.js` 통과 후 main 에 푸시
+- `node --test tests/*.test.js` 와 `node tests/browser.js`, `node tests/kart.js`, `node tests/cup.js`, `node tests/party.js`, `node tests/story.js`, `node tests/shop.js`, `node tests/boss.js`, `node tests/tower.js` 통과 후 main 에 푸시
 
 - 처음은 아주 쉽고 단계가 오를수록 어려워지게 한다. 조작은 단순하게, 물건은 배경과 뚜렷이 구분되게 (사용자 요청, 모든 게임에 적용)
+- 어드벤처는 싸움보다 이야기: 힌트 듣기 → 찾아가기 → 단서 → 가게 → 다음 사람. 싸움은 장마다 짧게 한 번과 대장만 (사용자 요청)
 
 ## 작업 목록
 - [x] 1일차: 모찌, 메인 화면, 레벨/코인, 저장, 오프라인 설치, 스도쿠
@@ -29,7 +30,8 @@
 - [x] 8일차: 컵 대회 15개, 타임어택(내 기록과 경주), 카트 강화, 트랙 10개, 미니맵, 도착 세레모니
 - [x] 9일차: 파티 섬 미니게임 6개(각 10단계)
 - [x] 10일차: 3D 대문과 인트로 영화, 어드벤처 '모찌와 별나무' 5장(전투, 레벨, 장비, 대장), 배경 음악
-- [ ] 11일차: 어드벤처 넓히기(부탁 들어주기, 별빛 탑, 도감, 새 기술), 휴대폰 성능 점검, 미니게임 7~12
+- [x] 11일차: 어드벤처를 이야기 중심으로 다시 만들기(찾아가기, 단서, 가게, 고르기, 떠나는 이유 영상), 부탁, 별빛 탑, 도감, 새 기술
+- [ ] 11일차 나머지: 미니게임 7~12
 - [ ] 12일차: 모험 지도, 수집, 성장 속도 조정
 - [ ] 13일차: 난이도·성능·접근성 점검, 버그 수정
 - [ ] 14일차: 비행기모드 최종 점검, 완성본
