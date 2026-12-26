@@ -52,7 +52,7 @@ export function enemy(kind) {
 }
 // 날개, 태엽, 시곗바늘처럼 늘 움직이는 부분
 export function alive2(G, t) { const u = G.userData; if (u.wings) u.wings.forEach((w, i) => { w.rotation.y = (i ? -1 : 1) * (.25 + Math.sin(t * 13) * .55); }); if (u.spin) u.spin.rotation.z = t * 3; if (u.hand) u.hand.rotation.z = -t * 1.4; if (u.gears) u.gears.forEach((w, i) => { w.rotation.z = (i ? 1 : -1) * t * 1.6; }); if (u.fly) u.inner.position.y = u.fly + Math.sin(t * 2.6 + (u.seed ??= Math.random() * 6)) * .16; }
-const HELPERS = { king: .42, mushking: .46, snowking: .5, crabking: .5, storm: .5, pumpking: .5, cactking: .5, golem: .5, clockowl: .5 };
+const HELPERS = { mush: .92, king: .42, mushking: .46, snowking: .5, crabking: .5, storm: .5, pumpking: .5, cactking: .5, golem: .5, clockowl: .5 };
 export function ally(kind) {
   if (HELPERS[kind]) { const o = enemy(kind), G = new T.Group(); o.scale.setScalar(HELPERS[kind]); G.add(o); Object.assign(G.userData, o.userData); return G; }
   if (kind === 'geumeum') return geumeum3d(1);

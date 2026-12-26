@@ -73,7 +73,7 @@ export function world(ch) {
   for (let i = 0; i < 4; i++) { x += (i % 2 ? -1 : 1) * (ch % 2 ? 1 : -1) * (4 + r() * 4); z -= 16 + r() * 3; blobs.push([x, z, 9.5 + r() * 2.5]); route.push([x * .75, z + 5], [x, z]); }
   x *= .5; z -= 21; blobs.push([x, z, 13]); route.push([x, z + 9], [x, z]);
   const boss = { x, z }, field = (a, b) => { let s = 0; for (const [u, v, q] of blobs) s += Math.exp((q - Math.hypot(a - u, b - v)) * .55); return Math.log(s) / .55; };
-  const open = i => blobs[i], homes = [[-6.3, -3.2, .75], [6.4, -2.4, -.75], [-6.6, 4.2, 1.2]], cast = ALL[ch - 1].cast, used = {}, pals = Object.fromEntries(Object.entries(cast).map(([k, i]) => { const [a, b] = blobs[i], n = used[i] = (used[i] || 0) + 1, s = (i + n + ch) % 2 ? 1 : -1; return [k, i ? { x: a + s * 3.1, z: b + 1.5 } : { x: s * 2.9, z: -1.5 - n * 1.3 }]; }));
+  const open = i => blobs[i], homes = [[-6.3, -3.2, .75], [6.4, -2.4, -.75], [-6.6, 4.2, 1.2]], cast = ALL[ch - 1].cast, used = {}, pals = Object.fromEntries(Object.entries(cast).filter(([, i]) => i >= 0).map(([k, i]) => { const [a, b] = blobs[i], n = used[i] = (used[i] || 0) + 1, s = (i + n + ch) % 2 ? 1 : -1; return [k, i ? { x: a + s * 3.1, z: b + 1.5 } : { x: s * 2.9, z: -1.5 - n * 1.3 }]; }));
   const chests = [1, 2, 3, 4].map(i => { const [a, b, q] = open(i), s = r() < .5 ? -1 : 1; return { x: a + s * q * .72, z: b + (r() - .5) * 5, id: i }; });
   const walls = homes.map(([a, b]) => ({ x: a, z: b, r: 1.9 })); chests.forEach(c => walls.push({ x: c.x, z: c.z, r: .7 }));
   const spots = blobs.map(([a, b, q], i) => { const n = Object.values(cast).includes(i) ? Object.entries(cast).find(([, v]) => v === i)[0] : null, s = n && pals[n].x > a ? -1 : 1; return { x: a + s * 3.6, z: b - 3 }; });
@@ -99,7 +99,7 @@ export function newQuest(p, ch = p.ch, rnd = Math.random) {
   enter(g); return g;
 }
 // 할 일이 시작될 때 친구들이 옮겨 간다
-function place(g, q) { for (const k in q.at ?? {}) { const z = q.at[k]; delete g.w.pals[k]; if (z >= 0) { const [x, y] = g.w.blobs[z], s = Object.values(g.w.pals).some(o => dist(o, { x: x + 3.1, z: y + 1.5 }) < 2) ? -1 : 1; g.w.pals[k] = { x: x + s * 3.1, z: y + 1.5 }; } } }
+function place(g, q) { for (const k in q.at ?? {}) { const [z, dx, dz] = [].concat(q.at[k]); delete g.w.pals[k]; if (dx !== undefined) { const [x, y] = g.w.blobs[z]; g.w.pals[k] = { x: x + dx, z: y + dz }; continue; } if (z >= 0) { const [x, y] = g.w.blobs[z], s = Object.values(g.w.pals).some(o => dist(o, { x: x + 3.1, z: y + 1.5 }) < 2) ? -1 : 1; g.w.pals[k] = { x: x + s * 3.1, z: y + 1.5 }; } } }
 function enter(g) {
   g.have = 0; g.finds = []; g.look = g.gate = g.wave = g.sneak = g.chase = g.spot = null; if (g.free) return; const q = stepOf(g), all = ALL[g.ch - 1].steps; if (!q) return; const back = all.slice(0, g.p.step).reverse().find(o => o.kind === 'talk'), home = Math.max(1, ALL[g.ch - 1].cast[back?.who] ?? 1);
   place(g, q);
@@ -115,7 +115,7 @@ function enter(g) {
   if (q.kind === 'buy' && g.p.bag.includes(q.item)) return next(g);
   if (q.kind === 'buy') for (let i = g.p.candy; i < ITEMS[q.item][1] + 5; i++) candyAt(g, 2 + i % 3, i);
   if (q.kind === 'boss') g.foes.push(foe(g, q.foe, g.w.boss.x, g.w.boss.z));
-  if (q.kind === 'beat') { const [x, z] = g.w.blobs[4], soft = g.p.bag.includes(CHARM[g.ch]); for (let i = 0; i < q.n; i++) { const f = foe(g, q.foe, x + (i - (q.n - 1) / 2) * 2.6, z + 6.5); f.pet = true; if (soft) { f.hp = f.max *= .5; f.atk *= .5; } g.foes.push(f); } if (soft) g.out.push({ e: 'charm', id: CHARM[g.ch] }); }
+  if (q.kind === 'beat') { const [x, z] = g.w.blobs[4], charm = isEp(g.ch) ? q.soft : CHARM[g.ch], soft = g.p.bag.includes(charm); for (let i = 0; i < q.n; i++) { const f = foe(g, q.foe, x + (i - (q.n - 1) / 2) * 2.6, z + 6.5); f.pet = true; if (soft) { f.hp = f.max *= .5; f.atk *= .5; } g.foes.push(f); } if (soft) g.out.push({ e: 'charm', id: charm }); }
 }
 // 숨어들기: 파수꾼이 길을 가로질러 오가며 앞을 살핀다. 눈에 오래 띄면 들켜서 처음으로 돌아간다
 export const SIGHT = 5.4, ANGLE = .52;
