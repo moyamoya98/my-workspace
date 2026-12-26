@@ -215,6 +215,19 @@ export function lighthouse() {
   const h = glow('#ffd880', 8, .8); h.position.y = 10.6; G.add(h, mesh(new T.CylinderGeometry(.18, .36, .5, 16), clay('#e0b040', { metal: .6, rough: .3 }), 0, 9.25, 1.75)); return G;
 }
 const S2 = r => new T.SphereGeometry(r, 14, 10);
+// 하늘의 금: 가운데가 굵고 끝으로 갈수록 가는 까만 틈. 가장자리만 빛난다
+export function skyCrack() {
+  const G = new T.Group(), arm = (pts, w) => { for (const [k, c, z] of [[1.9, '#ffd8ff', 0], [1, '#05030c', .3]]) { const P = [], I = []; pts.forEach(([x, y], i) => { const [a, b] = pts[Math.max(0, i - 1)], [d, e] = pts[Math.min(pts.length - 1, i + 1)], l = Math.hypot(d - a, e - b) || 1, t = w * k * Math.sin(Math.PI * (i + .15) / (pts.length - .7)) * (i ? 1 : .6); P.push(x - (e - b) / l * t, y + (d - a) / l * t, z, x + (e - b) / l * t, y - (d - a) / l * t, z); if (i) { const q = i * 2; I.push(q - 2, q - 1, q, q, q - 1, q + 1); } }); const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setIndex(I); const m = new T.Mesh(g, new T.MeshBasicMaterial({ color: c, side: T.DoubleSide, fog: false })); m.userData.keep = true; G.add(m); } };
+  arm([[-17, 7], [-11, 9], [-7, 5.5], [-3, 7], [0, 2], [4, 3.5], [8, -1], [13, .5], [19, -3]], .62); arm([[-3, 7], [-1, 11], [1.5, 12.5], [3, 17]], .4); arm([[4, 3.5], [6, 7.5], [10, 8.5], [13, 12]], .36); arm([[0, 2], [-2, -2], [-1, -5], [-3.5, -8]], .34); const h = glow('#d8a8ff', 30, .35); h.position.set(0, 4, -.5); G.add(h); return G;
+}
+// 부러진 별나무: 삐죽삐죽한 그루터기와 옆으로 쓰러진 줄기
+export function brokenTree() {
+  const G = new T.Group(), bark = clay('#75589e', { rough: .9, rim: '#ffd9ff', rimPower: .4 }), inner = clay('#e8d0ff', { rough: .8, glow: '#a070ff', power: .35 }), tube = (p, r) => mesh(new T.TubeGeometry(new T.CatmullRomCurve3(p.map(q => V(...q))), 22, r, 12), bark);
+  G.add(mesh(new T.CylinderGeometry(.95, 1.35, 2.1, 22), bark, 0, .9), mesh(new T.CylinderGeometry(.82, .9, .3, 22), inner, 0, 1.95)); for (let i = 0; i < 9; i++) { const a = i * .698, c = mesh(new T.ConeGeometry(.27, .7 + (i * 5 % 4) * .32, 6), i % 3 ? bark : inner, Math.cos(a) * .76, 2.2, Math.sin(a) * .76); c.rotation.set(Math.sin(a) * .22, a, -Math.cos(a) * .22); G.add(c); }
+  for (let i = 0; i < 7; i++) { const a = i * .9 + .3; G.add(tube([[Math.cos(a) * .6, .7, Math.sin(a) * .6], [Math.cos(a) * 1.7, .16, Math.sin(a) * 1.7], [Math.cos(a) * 2.9, -.25, Math.sin(a) * 2.9]], .27)); }
+  G.add(tube([[1.9, .5, .9], [3.6, .75, .2], [5.4, .7, -.8], [7.2, 1.2, -1.6]], .62)); for (const [a, b, c] of [[4.6, 2.2, -1.5], [6, 2.5, .6], [7.6, 2.4, -2.6]]) G.add(tube([[a, .7, -.4], [a + .4, 1.5, (c - .4) / 2], [a + 1, b, c]], .17));
+  const leaf = clay('#ffffff', { vertex: true, rough: .9 }); for (let i = 0; i < 6; i++) G.add(mesh(lump(.8 + (i % 3) * .2, 3, .35, i, '#5a4c86', '#8f9cc0'), leaf, 6.2 + (i % 3) * 1.1, .8 + (i % 2) * .9, -2.4 + i * .55)); const h = glow('#b088ff', 4, .45); h.position.y = 2.1; G.add(h); return G;
+}
 // 별나무: 섬 한가운데 빛나는 큰 나무
 export function starTree(lit = 1) {
   const G = new T.Group(), bark = clay('#8a6cc0', { rough: .8, rim: '#ffd9ff', rimPower: .5 }), curve = (p, r) => mesh(new T.TubeGeometry(new T.CatmullRomCurve3(p.map(q => V(...q))), 24, r, 10), bark);

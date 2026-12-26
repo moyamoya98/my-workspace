@@ -1,7 +1,7 @@
 // 어드벤처 이야기책. 규칙은 rpg.js, 화면은 game-story.js
 // 할 일 종류: talk 찾아가 이야기 / look 살펴보기(단서) / buy 가게에서 사기 / find 줍기 / beat 달래기(짧은 싸움) / boss 대장
 // 대사는 '말하는이|내용', 고르기는 { who, q, o: [[고를 말, '말하는이|대답', 맞는 답인가]] }
-export const NAMES = { hero: '모찌', cat: '치치', berry: '딸기', frog: '개굴이', owl: '부엉 할머니', star: '별이', snail: '또르', bunny: '토토', fox: '루루', peng: '펭펭', puff: '몽이', king: '왕젤리', mushking: '버섯 대왕', snowking: '눈사람 대왕', crabking: '노을 게 대왕', storm: '먹구름 대장', mush: '꾸벅이', snowman: '송이', crab: '나루' };
+export const NAMES = { hero: '모찌', cat: '치치', berry: '딸기', frog: '개굴이', owl: '부엉 할머니', star: '별이', snail: '또르', bunny: '토토', fox: '루루', peng: '펭펭', puff: '몽이', king: '왕젤리', mushking: '버섯 대왕', snowking: '눈사람 대왕', crabking: '노을 게 대왕', storm: '먹구름 대장', mush: '꾸벅이', snowman: '송이', crab: '나루', granny: '부엉 할머니' };
 // 이야기 물건과 간식: [이름, 값, 설명]
 export const ITEMS = {
   lamp: ['반딧불 등불', 25, '어두운 길을 밝혀 줘요'], honey: ['꿀 한 병', 30, '달콤하고 끈적해요. 버섯들이 아주 좋아한대요'], cocoa: ['따끈한 코코아', 35, '꽁꽁 언 마음도 녹여요'], horn: ['소라 나팔', 40, '불면 바다 건너까지 들려요'], cotton: ['구름 솜사탕', 45, '구름처럼 폭신한 솜사탕이에요'], milk: ['딸기 우유', 12, '마시면 체력이 가득!'],

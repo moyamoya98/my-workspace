@@ -59,6 +59,7 @@ export const FOES = {
   jelly: ['초록 젤리', 24, 7, 2.1, .8, 6], chest: ['밤송이', 34, 10, 2.7, .7, 9], mush: ['버섯 병정', 46, 12, 2.2, .8, 12], jelly2: ['보라 젤리', 60, 14, 2.5, .8, 14], puff: ['꼬마 먹구름', 70, 16, 3, .8, 18],
   snowman: ['심술 눈사람', 95, 19, 2.3, .8, 23], jelly3: ['얼음 젤리', 85, 18, 2.7, .8, 21], crab: ['노을 게', 125, 23, 3, .9, 29], jelly4: ['귤 젤리', 115, 21, 2.8, .8, 26], jelly5: ['별밤 젤리', 150, 26, 3, .8, 34],
   king: ['왕젤리', 300, 13, 2.3, 2, 70, 'boss'], mushking: ['버섯 대왕', 720, 19, 2.4, 2, 140, 'boss'], snowking: ['눈사람 대왕', 1250, 25, 2.5, 2, 220, 'boss'], crabking: ['노을 게 대왕', 1900, 31, 2.9, 2.2, 320, 'boss'], storm: ['먹구름 대장', 2900, 37, 3, 2.2, 500, 'boss'],
+  granny: ['부엉 할머니', 3300, 38, 3.1, 2.1, 560, 'boss'],
 };
 // 2편의 적: 맨 뒤는 약한 맛. 장마다 새로 깨어난 힘이 잘 듣는다
 export const FOES2 = {
@@ -195,7 +196,7 @@ function strike(g, f, power, stop = true, el = '') {
   g.out.push({ e: 'hit', id: f.id, x: f.x, z: f.z, n: dmg, big, h: f.boss ? 4 : 1.8, el });
   if (g.splash) { const q = g.splash; g.splash = null; for (const o of g.foes) if (o.id !== q.from && o.hp > 0 && dist(o, q) < 3 + o.r) strike(g, o, .8, false, 'shard'); }
   if (b.leech) g.hero.hp = Math.min(g.hero.max, g.hero.hp + g.hero.max * .003 * Math.min(4, b.leech));
-  if (f.hp > 0 || f.gone > 0) return; f.gone = f.boss || g.tower ? 1e9 : 11; const k = g.p.kills, was = marksOf(g.p); k[f.kind] = (k[f.kind] || 0) + 1; if (marksOf(g.p) > was) g.out.push({ e: 'mark', kind: f.kind }); const c = f.boss ? 14 : 1 + (g.rnd() < .5); for (let i = 0; i < c; i++) g.drops.push({ kind: 'candy', x: f.x, z: f.z, vx: (g.rnd() - .5) * 7, vz: (g.rnd() - .5) * 7, t: 0, id: ID++ });
+  if (f.hp > 0 || f.gone > 0) return; if (f.boss) g.marks = []; f.gone = f.boss || g.tower ? 1e9 : 11; const k = g.p.kills, was = marksOf(g.p); k[f.kind] = (k[f.kind] || 0) + 1; if (marksOf(g.p) > was) g.out.push({ e: 'mark', kind: f.kind }); const c = f.boss ? 14 : 1 + (g.rnd() < .5); for (let i = 0; i < c; i++) g.drops.push({ kind: 'candy', x: f.x, z: f.z, vx: (g.rnd() - .5) * 7, vz: (g.rnd() - .5) * 7, t: 0, id: ID++ });
   if (g.rnd() < .22) g.drops.push({ kind: 'heart', x: f.x, z: f.z, vx: 1, vz: -1, t: 0, id: ID++ }); g.out.push({ e: 'pop', id: f.id, x: f.x, z: f.z, boss: f.boss, kind: f.kind }); gain(g, f.xp);
   if (f.wave) { if (!g.foes.some(o => o.wave && o.hp > 0)) wave(g); return; }
   if (g.tower) { if (!g.foes.some(o => o.hp > 0)) { g.marks = []; g.p.tower = Math.max(g.p.tower, g.floor); g.p.candy += 8 + g.floor * 2; gain(g, 10 + g.floor * 2); g.hero.hp = Math.min(g.hero.max, g.hero.hp + g.hero.max * .12); g.over = 1; } return; }
