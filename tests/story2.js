@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { offline } from './game.js';
 await offline(async (p, { shot }) => {
-  await p.evaluate(() => { const s = JSON.parse(localStorage['mochi-save']); s.story2 = { vol: 2, film: true, ch: 6, step: 5, lv: 4, candy: 90 }; localStorage['mochi-save'] = JSON.stringify(s); Storage.prototype.setItem = () => {}; });
+  await p.evaluate(() => { const s = JSON.parse(localStorage['mochi-save']); s.story = { book: 2, vol: 2, film: true, film2: true, ch: 6, step: 5, lv: 4, candy: 90, done: { 1: true, 2: true, 3: true, 4: true, 5: true }, orbs: 0, pow: {}, way: {}, slots: [], pack: { nectar: 2 }, tool: 'nectar' }; localStorage['mochi-save'] = JSON.stringify(s); Storage.prototype.setItem = () => {}; });
   await p.reload(); await p.waitForSelector('.door'); await p.click('[data-go=story]'); await p.click('.t2'); await p.click('[data-ch="6"]'); await p.waitForSelector('#curtain', { state: 'detached' });
   const T = f => p.evaluate(`import('./js/game-story.js').then(m => { const r = m.default.test(); return (${f})(r); })`), wait = (f, why) => p.waitForFunction(`import('./js/game-story.js').then(m => (${f})(m.default.test()))`, null, { timeout: 9000 }).catch(() => assert.fail(why));
   assert.equal(await p.$$eval('.skill', l => l.filter(b => !b.hidden).length), 0, '처음에는 기술이 없다');

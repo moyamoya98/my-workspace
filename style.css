@@ -82,3 +82,4 @@ body{word-break:keep-all;overflow-wrap:anywhere}@media(max-height:430px){.door .
 #bag.grow:after{content:"";position:absolute;right:-3px;top:-3px;width:16px;height:16px;border-radius:50%;background:#ff4f6a;border:3px solid #fff;animation:low2 .6s infinite alternate}
 .region.book{grid-template-columns:none;text-align:left;gap:3px}.region.book small{color:#fff;font-weight:400}.region i.moonlit{right:12px;top:10px;width:34px;filter:drop-shadow(0 2px 4px #0006)}.pieces svg{width:1em;height:1em;vertical-align:-.1em}
 #pops .shout{font-size:26px;color:#ff9ab0;-webkit-text-stroke-color:#4a1450;white-space:nowrap}
+.tome.shut img{filter:grayscale(1) brightness(.35)}.tome.shut em{background:#ffffff2e;color:#fff}
