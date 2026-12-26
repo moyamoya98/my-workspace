@@ -91,8 +91,10 @@ void main(){ vec3 q = normalize(d); float y = q.y; vec3 k = mix(c, b, smoothstep
   const o = new T.Mesh(ball(1, 32, 20), mat); o.scale.setScalar(380); o.frustumCulled = false; o.renderOrder = -1; o.userData.sun = sun; return o;
 }
 // 무대: 화가(renderer), 하늘, 빛
-export function stage(canvas, mood, old) {
-  const m = MOOD[mood], r = old ?? new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+// 같은 곳도 시간에 따라 빛이 다르다
+const LIGHT = { dawn: { top: '#5a86d8', mid: '#ffc9c0', low: '#fff0c8', sun: '#ffdcb0', fog: '#f3d8d8', height: .2, dim: .92, stars: .1 }, dusk: { top: '#4a3f98', mid: '#ff9a86', low: '#ffd79a', sun: '#ffb27a', sky: '#ffc8b8', fog: '#e8a098', stars: .35, height: .15, dim: .95 }, night: { top: '#0b1040', mid: '#2f3a94', low: '#8a6ac0', sun: '#b4c4ff', sky: '#a4b0ff', fog: '#3a4090', stars: 1, height: .5, dim: .78 }, storm: { top: '#232b4a', mid: '#5a6890', low: '#a0a8c0', sun: '#c8d4f0', sky: '#b8c4e0', fog: '#66719a', stars: 0, height: .4, dim: .72 }, still: { top: '#c25a6a', mid: '#ff9f7a', low: '#ffe9a8', sun: '#ffc890', fog: '#ffb898', stars: 0, height: .1, dim: 1 } };
+export function stage(canvas, mood, old, light) {
+  const l = LIGHT[light], m = l ? { ...MOOD[mood], ...l, power: MOOD[mood].power * l.dim } : MOOD[mood], r = old ?? new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap; r.toneMapping = T.NeutralToneMapping; r.toneMappingExposure = .86;
   const scene = new T.Scene(), dome = sky(m), cam = new T.PerspectiveCamera(42, 1, .1, 800); scene.add(dome); scene.fog = new T.Fog(m.fog, 34, 150);
   const pm = new T.PMREMGenerator(r), es = new T.Scene(); es.add(sky({ ...m, stars: 0 })); let env = pm.fromScene(es, .04, 1, 1000); scene.environment = env.texture; scene.environmentIntensity = .42; pm.dispose();

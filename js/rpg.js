@@ -2,9 +2,15 @@
 import { rng } from './puzzle.js';
 import { CHAPTERS, ITEMS as ITEMS1, NAMES as NAMES1 } from './tale.js';
 import { CHAPTERS2, ITEMS2, NAMES2 } from './tale2.js';
+import { EPISODES1 } from './saga1.js';
 import { POWERS, TOOLS, TOOL_MAX, asleep, awaken, cast, freshPower, hint, morph, react, stock, tick, useTool } from './power.js';
-// 1~5장은 첫 번째 이야기, 6~10장은 두 번째 이야기. 규칙은 함께 쓴다
-export const ITEMS = { ...ITEMS1, ...ITEMS2 }, NAMES = { ...NAMES1, ...NAMES2 }, ALL = [...CHAPTERS, ...CHAPTERS2], volOf = ch => ch > CHAPTERS.length ? 2 : 1, part = ch => (ch - 1) % 5 + 1;
+// 책마다 몇 화인지. 새 연재(saga)를 켜면 1편은 한 지역이 세 화씩이다. 규칙은 함께 쓴다
+let serial = false;
+export const ITEMS = { ...ITEMS1, ...ITEMS2 }, NAMES = { ...NAMES1, ...NAMES2, n: '' }, ALL = [...CHAPTERS, ...CHAPTERS2];
+const size = v => v === 1 ? serial ? EPISODES1.length : CHAPTERS.length : CHAPTERS2.length;
+export const saga = on => { if (on !== undefined && on !== serial) { serial = on; ALL.splice(0, ALL.length, ...(on ? EPISODES1 : CHAPTERS), ...CHAPTERS2); } return serial; };
+export const first = v => v === 1 ? 1 : size(1) + 1, last = v => first(v) + size(v) - 1, volOf = ch => ch > size(1) ? 2 : 1, isEp = ch => serial && volOf(ch) === 1;
+export const part = ch => volOf(ch) === 1 ? serial ? Math.ceil(ch / 3) : ch : ch - size(1); // 그 책의 몇 번째 지역인가
 export { CHAPTERS, CHAPTERS2 };
 export const STEP = 1 / 60;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -33,9 +39,9 @@ export function stats(p) {
 export const freshHero = () => ({ lv: 1, xp: 0, candy: 0, wear: { weapon: 'stick', coat: '', charm: '' }, own: ['stick'], up: {}, ch: 1, step: 0, done: {}, open: {}, pieces: 0, skill: 'nova', kills: {}, favors: 0, tower: 0, bag: [], book: 2, film: false });
 
 // 2편의 모찌: 별나무에 힘을 나눠 주어 처음부터 다시 자란다. 1편을 끝냈으면 별사탕을 들고 시작한다
-export const freshHero2 = p => ({ ...freshHero(), ...freshPower(), vol: 2, ch: 6, candy: p?.done?.[5] ? 200 : 0 });
+export const freshHero2 = p => ({ ...freshHero(), ...freshPower(), vol: 2, ch: first(2), candy: p?.done?.[last(1)] ? 200 : 0 });
 // 한 명의 모찌가 1편부터 끝까지 이어 간다. 1편을 끝내면 숨은 힘이 열리고 2편으로 넘어간다
-export function turnPage(p) { const l = p.later; delete p.later; Object.assign(p, { ...freshPower(), ...Object.fromEntries(Object.entries(p).filter(([, v]) => v !== undefined)), vol: 2, ch: l?.ch ?? 6, step: l?.step ?? 0 }); Object.assign(p.done, l?.done); return p; }
+export function turnPage(p) { const l = p.later; delete p.later; Object.assign(p, { ...freshPower(), ...Object.fromEntries(Object.entries(p).filter(([, v]) => v !== undefined)), vol: 2, ch: l?.ch ?? first(2), step: l?.step ?? 0 }); Object.assign(p.done, l?.done); return p; }
 // 예전에는 두 편의 모찌가 따로였다. 레벨은 높은 쪽, 장비와 힘은 모두 합쳐 한 명으로 만든다
 export function unite(a, b) {
   if (!b) return a; const p = { ...freshHero(), ...a }, q = { ...freshHero(), ...freshPower(), ...b }, top = (x, y) => { const o = { ...x }; for (const k in y) o[k] = Math.max(o[k] || 0, y[k]); return o; };
@@ -45,7 +51,8 @@ export function unite(a, b) {
 }
 // 2편부터는 이어 온 모찌의 세기에 맞춰 상대도 강해진다: 장마다 [기준 레벨, 체력, 힘]
 const BASE = { 6: [3, 144, 22], 7: [6, 194, 30], 8: [9, 238, 37], 9: [11, 292, 46], 10: [13, 390, 52] };
-export const edge = (p, ch) => { const b = BASE[ch]; if (!b) return { hp: 1, atk: 1, xp: 1 }; const s = stats(p); return { hp: Math.max(1, s.atk / b[2]) ** .92, atk: Math.max(1, s.hp / b[1]) ** .92 * Math.max(1, (40 + s.def * 4) / (40 + b[0] * 4)) ** .8, xp: Math.max(1, expNeed(p.lv) / expNeed(b[0])) }; };
+const plan = ch => { const L = 1 + (ch - 1) * .85, k = Math.floor((ch - 1) / 4); return [L, 60 + L * 14 + Math.min(4, k + 1) * 24 * (ch > 2), 7 + L * 2.2 + Math.min(3, k) * 6]; }; // 새 1편의 화마다 기준
+export const edge = (p, ch) => { const b = isEp(ch) ? plan(ch) : volOf(ch) === 2 ? BASE[part(ch) + 5] : null; if (!b) return { hp: 1, atk: 1, xp: 1 }; const s = stats(p); return { hp: Math.max(1, s.atk / b[2]) ** .92, atk: Math.max(1, s.hp / b[1]) ** .92 * Math.max(1, (40 + s.def * 4) / (40 + b[0] * 4)) ** .8, xp: Math.max(1, expNeed(p.lv) / expNeed(b[0])) }; };
 
 // 말썽꾸러기들: [이름, 체력, 힘, 빠르기, 크기, 경험치]
 export const FOES = {
@@ -78,21 +85,30 @@ function wild(g, zone) { let best = null, far = -1; for (let i = 0; i < 14; i++)
 function candyAt(g, zone, i) { const [a, b] = g.w.blobs[zone], [c, e] = g.w.blobs[zone - 1], k = g.rnd(); g.drops.push({ kind: 'candy', x: c + (a - c) * k + (g.rnd() - .5) * 5, z: e + (b - e) * k + (g.rnd() - .5) * 2, vx: 0, vz: 0, t: 1, stay: true, id: ID++ }); }
 export const stepOf = g => g.tower ? null : ALL[g.ch - 1].steps[g.p.step];
 // 장의 마지막 이야기는 대장 언덕에서 듣는다
-export const atEnd = (g, q) => q?.kind === 'talk' && q.who === 'star' && q === ALL[g.ch - 1].steps.at(-1);
+export const atEnd = (g, q) => q?.kind === 'talk' && q.who === 'star' && q === ALL[g.ch - 1].steps.at(-1) && ALL[g.ch - 1].steps.some(o => o.kind === 'boss');
 let ID = 1;
-function foe(g, kind, x, z) { const [, life, power, spd, r, xp, boss, weak] = KIND[kind], two = volOf(g.ch) === 2, hard = 1 + (g.ch - 1) * .25, n2 = part(g.ch) - 1, hp = two ? life * (boss ? [4.5, 6, 7.5, 8, 9] : [1.8, 2.3, 2.8, 3.2, 3.6])[n2] : life * hard * (g.tower ? boss ? .62 : .8 : boss ? [0, .62, .56, .46, .32, .28][g.ch] : [0, .8, .7, .6, .45, .4][g.ch]), atk = two ? power * (boss ? [1.3, 1.7, 2, 2.25, 2.4] : [1.2, 1.6, 2, 2.3, 2.6])[n2] : power * (1 + (g.ch - 1) * .22), m = 1 + (g.again ? .8 : 0), up = two && !g.tower ? edge(g.p, g.ch) : { hp: 1, atk: 1 }; return { id: ID++, kind, x, z, hx: x, hz: z, dir: g.rnd() * 6, hp: hp * m * up.hp, max: hp * m * up.hp, atk: atk * m * up.atk, spd, r, xp, weak, boss: !!boss, st: 'idle', t: g.rnd() * 2, hurt: 0, kx: 0, kz: 0, turn: 0 }; }
+function foe(g, kind, x, z) { const [, life, power, spd, r, xp, boss, weak] = KIND[kind], two = volOf(g.ch) === 2, c = part(g.ch), hard = 1 + (c - 1) * .25, n2 = c - 1, hp = two ? life * (boss ? [4.5, 6, 7.5, 8, 9] : [1.8, 2.3, 2.8, 3.2, 3.6])[n2] : life * hard * (g.tower ? boss ? .62 : .8 : boss ? [0, .62, .56, .46, .32, .28][c] : [0, .8, .7, .6, .45, .4][c]), atk = two ? power * (boss ? [1.3, 1.7, 2, 2.25, 2.4] : [1.2, 1.6, 2, 2.3, 2.6])[n2] : power * (1 + (c - 1) * .22), m = 1 + (g.again ? .8 : 0), up = (two || isEp(g.ch)) && !g.tower ? edge(g.p, g.ch) : { hp: 1, atk: 1 }; return { id: ID++, kind, x, z, hx: x, hz: z, dir: g.rnd() * 6, hp: hp * m * up.hp, max: hp * m * up.hp, atk: atk * m * up.atk, spd, r, xp, weak, boss: !!boss, st: 'idle', t: g.rnd() * 2, hurt: 0, kx: 0, kz: 0, turn: 0 }; }
 export function newQuest(p, ch = p.ch, rnd = Math.random) {
   const s = stats(p), g = { p, ch, rnd, w: world(ch), again: ch < p.ch || !!p.done[ch], t: 0, out: [], foes: [], drops: [], finds: [], marks: [], zoneT: 0, hero: { x: 0, z: 5, dir: Math.PI, hp: s.hp, max: s.hp, atk: 0, combo: 0, comboT: 0, inv: 0, star: 0, v: 0, r: .6, kx: 0, kz: 0, cd: {}, toolT: 0 }, zones: [], have: 0, talk: false, buff: {} };
   if (!g.again) g.shut = ALL[ch - 1].steps.flatMap((q, i) => q.kind === 'gate' ? [{ i, z: g.w.blobs[q.zone][1] - 4 }] : []); // 아직 닫힌 길
+  if (!g.again) for (const q of ALL[ch - 1].steps.slice(0, p.step)) place(g, q);
   if (g.again && ch !== p.ch) g.free = true; // 지난 지역은 자유롭게 놀며 레벨을 올린다
   // 말썽꾸러기는 길에서 떨어진 풀숲에 조금만 산다. 피해 가도 된다
   ALL[ch - 1].foes.forEach((k, j) => { for (let i = 0; i < 2; i++) { const q = wild(g, 1 + i * 2 + j); g.foes.push(foe(g, k, q.x, q.z)); } });
   for (let i = 0; i < 34; i++) candyAt(g, 1 + (i % 4), i);
   enter(g); return g;
 }
+// 할 일이 시작될 때 친구들이 옮겨 간다
+function place(g, q) { for (const k in q.at ?? {}) { const z = q.at[k]; delete g.w.pals[k]; if (z >= 0) { const [x, y] = g.w.blobs[z], s = Object.values(g.w.pals).some(o => dist(o, { x: x + 3.1, z: y + 1.5 }) < 2) ? -1 : 1; g.w.pals[k] = { x: x + s * 3.1, z: y + 1.5 }; } } }
 function enter(g) {
-  g.have = 0; g.finds = []; g.look = g.gate = g.wave = null; if (g.free) return; const q = stepOf(g), all = ALL[g.ch - 1].steps; if (!q) return; const back = all.slice(0, g.p.step).reverse().find(o => o.kind === 'talk'), home = Math.max(1, ALL[g.ch - 1].cast[back?.who] ?? 1);
-  if (q.kind === 'find') for (let i = 0; i < q.n + 2; i++) g.finds.push({ ...roomFor(g, home - 1 + i % 2), id: ID++ });
+  g.have = 0; g.finds = []; g.look = g.gate = g.wave = g.sneak = g.chase = g.spot = null; if (g.free) return; const q = stepOf(g), all = ALL[g.ch - 1].steps; if (!q) return; const back = all.slice(0, g.p.step).reverse().find(o => o.kind === 'talk'), home = Math.max(1, ALL[g.ch - 1].cast[back?.who] ?? 1);
+  place(g, q);
+  if (q.at) g.out.push({ e: 'move' });
+  if (q.kind === 'say') { const [x, z] = g.w.blobs[q.zone]; g.spot = { x, z: z + 1 }; }
+  if (q.kind === 'sneak') { const [x, z] = g.w.blobs[q.zone], [a, b] = g.w.blobs[q.zone - 1], l = Math.hypot(x - a, z - b), nx = -(z - b) / l, nz = (x - a) / l; g.sneak = { x, z, from: { x: a, z: b }, seen: 0, tries: 0, calm: 0, guards: Array.from({ length: q.n }, (_, i) => { const k = (i + .75) / (q.n + .35), s = i % 2 ? 1 : -1; return { id: ID++, kind: q.foe, cx: a + (x - a) * k, cz: b + (z - b) * k, nx, nz, u: s * 3, s: -s, wait: 0, x: 0, z: 0, dir: 0, see: 0 }; }) }; g.foes = g.foes.filter(f => dist(f, g.sneak) > 14 && dist(f, g.sneak.from) > 12); patrol(g.sneak, 0); }
+  if (q.kind === 'chase') chaseFrom(g, q);
+  if (q.kind === 'cut') { g.talk = true; g.after = 'next'; g.out.push({ e: 'cut', pic: q.pic, lines: q.lines }); }
+  if (q.kind === 'find') for (let i = 0; i < q.n + 2; i++) g.finds.push({ ...roomFor(g, q.zone ? q.zone - 1 : home - 1 + i % 2), id: ID++ });
   if (q.kind === 'look' || q.kind === 'wake') g.look = { ...g.w.spots[q.zone], thing: q.thing ?? 'moonstone' };
   if (q.kind === 'gate') { const [x, z] = g.w.blobs[q.zone]; g.gate = { x, z: z - 4, thing: q.thing, power: q.power }; }
   if (q.kind === 'wave') { const [x, z] = g.w.blobs[q.zone]; g.wave = { x, z, n: -1, all: q.waves.length }; }
@@ -101,13 +117,36 @@ function enter(g) {
   if (q.kind === 'boss') g.foes.push(foe(g, q.foe, g.w.boss.x, g.w.boss.z));
   if (q.kind === 'beat') { const [x, z] = g.w.blobs[4], soft = g.p.bag.includes(CHARM[g.ch]); for (let i = 0; i < q.n; i++) { const f = foe(g, q.foe, x + (i - (q.n - 1) / 2) * 2.6, z + 6.5); f.pet = true; if (soft) { f.hp = f.max *= .5; f.atk *= .5; } g.foes.push(f); } if (soft) g.out.push({ e: 'charm', id: CHARM[g.ch] }); }
 }
+// 숨어들기: 파수꾼이 길을 가로질러 오가며 앞을 살핀다. 눈에 오래 띄면 들켜서 처음으로 돌아간다
+export const SIGHT = 5.4, ANGLE = .52;
+const patrol = (s, dt) => { for (const u of s.guards) { if (u.wait > 0) { u.wait -= dt; if (u.wait <= 0) u.s *= -1; } else { u.u += u.s * 2 * dt; if (Math.abs(u.u) > 4.4) { u.u = Math.sign(u.u) * 4.4; u.wait = 1.1; } } u.x = u.cx + u.nx * u.u; u.z = u.cz + u.nz * u.u; const want = Math.atan2(u.nx * u.s, u.nz * u.s); let d = want - u.dir; d = Math.atan2(Math.sin(d), Math.cos(d)); u.dir += dt ? d * Math.min(1, dt * 5) : d; } };
+export const spies = (u, h, far = SIGHT) => { const d = dist(u, h); if (d > far) return 0; let a = Math.atan2(h.x - u.x, h.z - u.z) - u.dir; a = Math.abs(Math.atan2(Math.sin(a), Math.cos(a))); return a < ANGLE || d < 1.3 ? 1 - d / far * .6 : 0; };
+function sneak(g, dt) {
+  const s = g.sneak, h = g.hero, far = SIGHT - Math.min(2, s.tries * .5); s.far = far; patrol(s, dt); let hot = 0; for (const u of s.guards) { u.see = spies(u, h, far); hot = Math.max(hot, u.see); }
+  if (hot && !s.hot) g.out.push({ e: 'spot', x: h.x, z: h.z }); s.hot = hot > 0; s.seen = clamp(s.seen + (hot ? dt * (1.1 + hot * 1.5) : -dt * .6), 0, 1);
+  if (s.seen >= 1) { s.tries++; s.seen = 0; g.out.push({ e: 'caught' }); h.x = s.from.x; h.z = s.from.z; h.inv = 1; } else if (dist(s, h) < 2.6) { g.sneak = null; next(g); }
+}
+// 쫓기와 달아나기. 길을 따라 달리고, 앞에 돌이 떨어진다. 놓치거나 붙잡히면 그 자리에서 다시
+const way = (g, to) => { const h = g.hero, i = near4(g, h), l = []; for (let k = i; k !== to; k += Math.sign(to - k)) l.push(g.w.blobs[k]); l.push(g.w.blobs[to]); if (l.length > 1) l.shift(); return l.map(([x, z]) => ({ x, z })); };
+const near4 = (g, h) => g.w.blobs.reduce((b, [x, z], i) => { const d = Math.hypot(x - h.x, z - h.z); return d < b[1] ? [i, d] : b; }, [0, 1e9])[0];
+function chaseFrom(g, q) {
+  const h = g.hero, path = way(g, q.zone), p = path[0], l = dist(p, h) || 1, s = q.flee ? -7 : 5; g.chase = { flee: !!q.flee, who: q.who, foe: q.foe, big: q.big ?? 1, id: ID++, zone: q.zone, path, i: 0, from: { x: h.x, z: h.z }, x: h.x + (p.x - h.x) / l * s, z: h.z + (p.z - h.z) / l * s, dir: Math.atan2(p.x - h.x, p.z - h.z), v: 0, lost: 0, rock: 1.6, wait: q.flee ? 1.4 : .5, tries: g.chase?.tries ?? 0, end: path.at(-1) };
+  g.foes = g.foes.filter(f => f.pet || off(g.w, f.x, f.z) > 5.5);
+}
+function chase(g, dt) {
+  const c = g.chase, h = g.hero, go = (x, z, v) => { const l = Math.hypot(x - c.x, z - c.z) || 1; c.x += (x - c.x) / l * Math.min(l, v * dt); c.z += (z - c.z) / l * Math.min(l, v * dt); c.dir = Math.atan2(x - c.x, z - c.z) || c.dir; c.v = v; }, again = () => { const t = c.tries + 1; h.x = c.from.x; h.z = c.from.z; h.inv = 1.5; g.marks = []; chaseFrom(g, stepOf(g)); g.chase.tries = t; g.out.push({ e: 'lost', flee: c.flee }); };
+  if ((c.wait -= dt) > 0) return; const d = dist(c, h), ease = Math.min(.9, c.tries * .3);
+  if (c.flee) { go(h.x, h.z, 4.9 + Math.min(1, g.t % 1e4 * 0 + (c.run = (c.run || 0) + dt) * .06) + (d > 9 ? 1.6 : 0) - ease); if (d < 1.1 + c.big * .45) return again(); if (dist(c.end, h) < 3.2) { g.marks = []; g.chase = null; return next(g); } }
+  else { const p = c.path[c.i]; if (p) { go(p.x, p.z, (d < 3.4 ? 6.2 : d > 8 ? 4.3 : 5.5) - ease); if (dist(c, p) < .8) c.i++; } else { c.v = 0; c.dir = Math.atan2(h.x - c.x, h.z - c.z); } if ((c.lost = d > 15 ? c.lost + dt : 0) > 2.5) return again(); if (!p && d < 2.6 || d < 1.2 && c.i >= c.path.length - 1) { g.marks = []; g.chase = null; if (c.who && g.w.pals[c.who]) g.w.pals[c.who] = { x: c.x, z: c.z }; g.out.push({ e: 'move' }); return next(g); } }
+  if ((c.rock -= dt) <= 0 && h.v > .3) { c.rock = 1.15 + ease; const a = h.dir + (g.rnd() - .5) * .5, l = 4.6 + g.rnd() * 1.5; g.marks.push({ x: h.x + Math.sin(a) * l, z: h.z + Math.cos(a) * l, r: 1.35, t: .85, max: .85, atk: 6 + part(g.ch) * 2, id: ID++, rock: true }); }
+}
 // 별빛 탑: 둥근 하늘섬에서 한 층씩. 10층마다 풍경이 바뀌고, 5층마다 대장이 나온다
 export function newTower(p, floor = 1, rnd = Math.random) {
   const h = stats(p).hp, w = { ch: 0, blobs: [[0, 0, 14.5]], route: [[0, 9], [0, 3], [0, 0]], boss: { x: 0, z: 0 }, homes: [], pals: {}, chests: [], walls: [] }; w.field = (x, z) => 14.5 - Math.hypot(x, z);
   const g = { p, ch: 1, rnd, w, tower: true, free: true, floor: floor - 1, t: 0, out: [], foes: [], drops: [], finds: [], marks: [], buff: {}, hero: { x: 0, z: 7, dir: Math.PI, hp: h, max: h, atk: 0, combo: 0, comboT: 0, inv: 0, star: 0, v: 0, r: .6, kx: 0, kz: 0, cd: {}, toolT: 0 }, zones: [], have: 0, talk: false };
   for (let i = 0; i < (floor - 1) * .6; i++) bless(g, Object.keys(BLESS)[Math.floor(rnd() * 7)]); climb(g); return g;
 }
-export const scene = (floor, vol = 1) => (Math.floor((floor - 1) / 10) % 5) + (vol === 2 ? 6 : 1);
+export const scene = (floor, vol = 1) => (Math.floor((floor - 1) / 10) % 5) * (vol === 1 && serial ? 3 : 1) % size(vol) + first(vol);
 export function bless(g, id) { const b = g.buff, h = g.hero; b[id] = (b[id] || 0) + 1; if (id === 'hp') { h.max = Math.round(h.max * 1.15); h.hp = Math.min(h.max, h.hp + h.max * .2); } if (id === 'heal') h.hp = Math.min(h.max, h.hp + h.max * .6); }
 export function climb(g) {
   g.floor++; g.ch = scene(g.floor, g.p.vol); g.talk = false; g.pick = null; g.marks = []; g.foes = []; const f = g.floor, c = ALL[g.ch - 1], big = f % 5 === 0, n = big ? 1 : Math.min(9, 3 + Math.floor((f % 10) * .5) + Math.floor(f / 10)), two = g.p.vol === 2, life = (two ? 34 : 26) * 1.14 ** f, power = (two ? 10.5 : 9) * 1.125 ** f; // 2편은 기술이 있으니 조금 더 세게
@@ -136,7 +175,7 @@ export function answer(g) {
 // 지금 가야 할 곳. 화면의 화살표가 이쪽을 가리킨다
 export function goal(g) {
   if (g.tower) return null; const q = g.free ? g.side ?? { kind: 'talk', who: asker(g) } : stepOf(g); if (!q) return null; const near = l => l.slice().sort((a, b) => dist(a, g.hero) - dist(b, g.hero))[0] ?? null;
-  if (q.kind === 'visit') return g.w.pals[q.to]; if (q.kind === 'look' || q.kind === 'wake') return g.look; if (q.kind === 'gate') return g.gate; if (q.kind === 'wave') return near(g.foes.filter(f => f.wave && f.hp > 0)) ?? g.wave; if (q.kind === 'buy') return g.w.pals.snail; if (q.kind === 'talk') return atEnd(g, q) ? g.w.boss : g.w.pals[q.who]; if (q.kind === 'find') return near(g.finds); return near(g.foes.filter(f => f.kind === q.foe && f.hp > 0));
+  if (q.kind === 'visit') return g.w.pals[q.to]; if (q.kind === 'look' || q.kind === 'wake') return g.look; if (q.kind === 'say') return g.spot; if (q.kind === 'sneak') return g.sneak; if (q.kind === 'chase') return g.chase && (g.chase.flee ? g.chase.end : g.chase); if (q.kind === 'gate') return g.gate; if (q.kind === 'wave') return near(g.foes.filter(f => f.wave && f.hp > 0)) ?? g.wave; if (q.kind === 'buy') return g.w.pals.snail; if (q.kind === 'talk') return atEnd(g, q) ? g.w.boss : g.w.pals[q.who]; if (q.kind === 'find') return near(g.finds); return near(g.foes.filter(f => f.kind === q.foe && f.hp > 0));
 }
 function gain(g, n) { const p = g.p; p.xp += n * (g.tower ? 1 : edge(p, g.ch).xp); while (p.xp >= expNeed(p.lv)) { p.xp -= expNeed(p.lv); p.lv++; if (p.vol === 2) p.orbs++; const s = stats(p); g.hero.max = s.hp; g.hero.hp = s.hp; g.out.push({ e: 'level', lv: p.lv }); } }
 export function earn(p, id) { if (p.own.includes(id)) { p.candy += 40; return false; } p.own.push(id); const [slot, , rank] = GEAR[id], now = p.wear[slot]; if (!now || GEAR[now][2] < rank) p.wear[slot] = id; return true; }
@@ -146,8 +185,8 @@ export function next(g) {
   if (q.gift) { earn(p, q.gift); g.out.push({ e: 'gear', id: q.gift }); }
   if (q.kind === 'wake') { awaken(p, q.power); if (!p.slots.includes(q.power)) p.slots[2] = q.power; g.hero.taste = q.power; g.hero.star = 1; g.hero.cd[q.power] = 0; g.out.push({ e: 'awaken', k: q.power }); }
   if (q.kind === 'boss' && p.vol === 2) p.orbs += 2;
-  const c = part(g.ch); gain(g, 24 + c * 24); p.candy += 4 + c * 2; p.step++; g.out.push({ e: 'step' });
-  if (p.step >= ALL[g.ch - 1].steps.length) { p.done[g.ch] = true; p.pieces = Math.max(p.pieces, c); g.out.push({ e: 'chapter', ch: g.ch }); if (g.ch === 5) turnPage(p); else if (g.ch < ALL.length) { p.ch = g.ch + 1; p.step = 0; } g.free = true; return; }
+  const c = part(g.ch); gain(g, (24 + c * 24) * (isEp(g.ch) ? .42 : 1)); p.candy += 4 + c * 2; p.step++; g.out.push({ e: 'step' });
+  if (p.step >= ALL[g.ch - 1].steps.length) { p.done[g.ch] = true; if (volOf(g.ch) === 1 && (!serial || g.ch % 3 === 0)) p.pieces = Math.max(p.pieces, c); g.out.push({ e: 'chapter', ch: g.ch }); if (g.ch === last(1)) turnPage(p); else if (g.ch < ALL.length) { p.ch = g.ch + 1; p.step = 0; } g.free = true; return; }
   enter(g);
 }
 function strike(g, f, power, stop = true, el = '') {
@@ -187,6 +226,7 @@ export function step(g, io, dt = STEP) {
   if (m > .1) { const a = Math.atan2(io.x, io.z); let d = a - h.dir; d = Math.atan2(Math.sin(d), Math.cos(d)); h.dir += d * Math.min(1, dt * 14); h.x += io.x * 6.4 * slow * dt; h.z += io.z * 6.4 * slow * dt; }
   slide(g, h, dt);
   if (!g.tower && Math.hypot(h.x, h.z) < 9 && h.hp < h.max) h.hp = Math.min(h.max, h.hp + h.max * .08 * dt); // 마을에서는 쉬면서 낫는다
+  if (g.sneak) sneak(g, dt); if (g.chase) chase(g, dt); if (g.talk) return;
   const live = g.foes.filter(f => f.hp > 0);
   const auto = live.some(f => f.awake && dist(f, h) < 2.7 + f.r); // 가까이 가면 저절로 공격한다
   if ((auto || io.hit) && h.atk <= 0 && !h.roll) {
@@ -211,6 +251,7 @@ export function step(g, io, dt = STEP) {
   if (q?.kind === 'gate' && dist(g.gate, h) < 3.4) { g.near = 'gate'; if (go) open(g, q); return; }
   if ((q?.kind === 'look' || q?.kind === 'wake') && dist(g.look, h) < 2.6) { g.near = 'look'; if (go) say('hero', q.lines, 'next'); return; }
   if (atEnd(g, q) && dist(g.w.boss, h) < 3.4) { g.near = 'star'; if (go) say('star', q.lines, 'next'); return; }
+  if (q?.kind === 'say' && dist(g.spot, h) < 4.6) return say('n', q.lines, 'next'); if (g.sneak || g.chase) return;
   const who = Object.keys(g.w.pals).filter(k => dist(g.w.pals[k], h) < 2.7).sort((a, b) => dist(g.w.pals[a], h) - dist(g.w.pals[b], h))[0]; if (!who) return; g.near = who; if (!go) return;
   if (g.side?.kind === 'visit' && g.side.to === who) say(who, [`hero|모찌! (편지 왔어!)`, `${who}|${NAMES[g.side.who]}에게서? 고마워, 모찌!`], 'visit');
   else if (q?.kind === 'talk' && q.who === who) say(who, q.lines, 'next'); else if (who === 'snail') say(who, [], 'shop');
@@ -256,9 +297,11 @@ function special(f, h, hard, mark, g) {
 // 자동 시험용 손님: skill 0이면 피하지 않고 달려들기만 한다
 export function player(g, skill = .5) {
   const h = g.hero, io = { x: 0, z: 0, hit: false, star: h.star >= 1, talk: false }; if (g.p.vol === 2 && skill > 0) hint(g, io); const to = (x, z, s = 1) => { const l = Math.hypot(x - h.x, z - h.z) || 1; io.x = (x - h.x) / l * s; io.z = (z - h.z) / l * s; };
-  const k = g.marks.find(k => Math.hypot(k.x - h.x, k.z - h.z) < k.r + .6 && k.t < .3 + skill * .8); if (k && skill > 0) { to(k.x, k.z, -1); return io; }
+  if (g.sneak) { const s = g.sneak, l = dist(s, h) || 1, a = { x: h.x + (s.x - h.x) / l * 1.6, z: h.z + (s.z - h.z) / l * 1.6 }; if (skill > 0 && s.guards.some(u => spies(u, a, SIGHT + .6) || spies(u, h, SIGHT + .4))) { if (s.guards.some(u => spies(u, h, SIGHT + .4))) to(h.x * 2 - s.x, h.z * 2 - s.z); return io; } to(s.x, s.z); return io; }
+  const k = g.marks.find(k => Math.hypot(k.x - h.x, k.z - h.z) < k.r + .6 && k.t < .3 + skill * .8 && !g.chase?.flee); if (k && skill > 0) { to(k.x, k.z, -1); return io; }
   if (h.hp < h.max * .3 && skill > .3) { to(0, 2); return io; }
   if (h.hp < h.max * .5 && g.tower && skill > .3 && g.foes.some(f => f.st === 'aim' && dist(f, h) < 3)) { to(-h.x || 1, -h.z || 1); return io; }
+  if (g.chase?.flee) { const e = g.chase.path.find((q, i) => i >= (g.chase.at ?? 0) && (dist(q, h) > 3 || (g.chase.at = i + 1, false))) ?? g.chase.end; to(e.x, e.z); return io; }
   const t = g.tower ? g.foes.find(f => f.hp > 0) : goal(g); if (!t) return io; const f = g.foes.filter(f => f.hp > 0 && f.awake).sort((a, b) => dist(a, h) - dist(b, h))[0];
   if (f && dist(f, h) < 4) { if (dist(f, h) > f.r + 1.7) to(f.x, f.z); io.hit = true; return io; }
   const wp = g.w.route, i = wp.reduce((b, p, i) => Math.hypot(p[0] - h.x, p[1] - h.z) < Math.hypot(wp[b][0] - h.x, wp[b][1] - h.z) ? i : b, 0), j = wp.reduce((b, p, i) => Math.hypot(p[0] - t.x, p[1] - t.z) < Math.hypot(wp[b][0] - t.x, wp[b][1] - t.z) ? i : b, 0);
