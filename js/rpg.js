@@ -115,7 +115,7 @@ export function newQuest(p, ch = p.ch, rnd = Math.random) {
   enter(g); return g;
 }
 // 일행: 모찌 뒤를 따라 걷는다. 그믐은 가까운 적을 함께 치고, 가끔 대신 막아 주고, 숨이 맞으면 둘이 같이 친다
-function join(g, who) { const h = g.hero; g.mates = who.map((k, i) => g.mates.find(m => m.k === k) ?? { k, i, x: h.x + (i ? 1.8 : -1.8), z: h.z + 1.6, dir: Math.PI, v: 0, r: .6, t: 1, cover: 0, kx: 0, kz: 0 }); g.mates.forEach((m, i) => { m.i = i; }); }
+export function join(g, who) { const h = g.hero; g.mates = who.map((k, i) => g.mates.find(m => m.k === k) ?? { k, i, x: h.x + (i ? 1.8 : -1.8), z: h.z + 1.6, dir: Math.PI, v: 0, r: .6, t: 1, cover: 0, kx: 0, kz: 0 }); g.mates.forEach((m, i) => { m.i = i; }); }
 export const mate = (g, k = 'geumeum') => g.mates?.find(m => m.k === k);
 function walk(g, dt) {
   const h = g.hero; for (const m of g.mates) {
