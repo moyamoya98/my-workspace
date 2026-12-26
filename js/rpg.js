@@ -202,9 +202,11 @@ export function favor(g) {
 }
 function favorDone(g) { const p = g.p, n = 20 + part(g.ch) * 12 + Math.min(40, p.favors * 2); p.favors++; p.candy += n; g.side = null; g.finds = []; gain(g, 30 + part(g.ch) * 24 + p.lv * 3); g.out.push({ e: 'favor', n }); }
 // 가게. 이야기 물건은 가방에, 간식은 바로 먹고, 장비는 바로 입는다
-export const priceOf = id => ITEMS[id]?.[1] ?? TOOLS[id]?.[1] ?? GEAR[id][2] * 70;
+export const priceOf = (id, ch) => freebie(ch) ? 0 : ITEMS[id]?.[1] ?? TOOLS[id]?.[1] ?? GEAR[id][2] * 70;
+// gift: 값을 받지 않는 가게. 물건마다 하나씩만 준다
+export const freebie = ch => !!ALL[ch - 1]?.gift;
 export function buy(g, id) {
-  const p = g.p, n = priceOf(id); if (p.candy < n || p.own.includes(id) || p.bag.includes(id) || (TOOLS[id] && p.pack[id] >= TOOL_MAX)) return false; p.candy -= n;
+  const p = g.p, n = priceOf(id, g.ch); if (freebie(g.ch) && p.pack?.[id] > 0) return false; if (p.candy < n || p.own.includes(id) || p.bag.includes(id) || (TOOLS[id] && p.pack[id] >= TOOL_MAX)) return false; p.candy -= n;
   if (TOOLS[id]) { stock(p, id); return true; }
   if (id === 'milk') g.hero.hp = g.hero.max; else if (GEAR[id]) earn(p, id); else p.bag.push(id); return true;
 }
