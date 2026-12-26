@@ -21,7 +21,7 @@ export function door({ kart, party, puzzle, today, badge }) {
 }
 export function poke() { play('good'); live?.scene?.poke?.(); }
 // 영상 상영. 게임과 같은 3D 무대에서 바로 그린다
-const FILMS = { intro: { file: () => import('./intro3d.js'), make: 'introScene', boom: 11.6, white: [29.2, 29.75], logo: 37 }, prologue: { file: () => import('./prologue3d.js'), make: 'prologueScene', boom: 11.4 }, kidnap: { file: () => import('./kidnap3d.js'), make: 'kidnapScene', boom: 17.4 }, fall: { file: () => import('./fall3d.js'), make: 'fallScene', boom: 32.4 } };
+const FILMS = { intro: { file: () => import('./intro3d.js'), make: 'introScene', boom: 11.6, white: [29.2, 29.75], logo: 37 }, prologue: { file: () => import('./prologue3d.js'), make: 'prologueScene', boom: 11.4 }, kidnap: { file: () => import('./kidnap3d.js'), make: 'kidnapScene', boom: 17.4 }, fall: { file: () => import('./fall3d.js'), make: 'fallScene', boom: 32.4 }, climb: { file: () => import('./climb3d.js'), make: 'climbScene', boom: 27.2 } };
 export const cut = () => skip?.();
 let skip = null;
 export function film(name, done) {

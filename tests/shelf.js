@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { offline } from './game.js';
 await offline(async (p, { read, shot }) => {
   await p.evaluate(() => { const s = JSON.parse(localStorage['mochi-save']); s.story = { book: 2, film: true, lv: 11, ch: 5, step: 10, done: { 1: true, 2: true, 3: true, 4: true, 5: true }, pieces: 5, own: ['stick'], wear: { weapon: 'stick', coat: '', charm: '' }, up: {}, open: {}, kills: {}, bag: [], candy: 5, xp: 0, skill: 'nova', favors: 0, tower: 0 }; s.story2 = { vol: 2, ch: 9, step: 2, lv: 12, orbs: 3, pow: { fire: 3, bolt: 2, frost: 1, wind: 1 }, slots: ['fire', 'bolt', 'frost'], done: { 6: true, 7: true, 8: true } }; localStorage['mochi-save'] = JSON.stringify(s); Storage.prototype.setItem = () => {}; });
-  await p.reload(); await p.waitForSelector('.door'); await p.click('[data-go=story]'); assert.ok(!(await read()).story2, '두 모찌가 하나로 합쳐진다'); assert.equal(await p.$$eval('.tome', l => l.length), 3); await p.waitForFunction(() => [...document.querySelectorAll('.tome img')].every(i => i.complete && i.naturalWidth)); await shot('b-shelf');
+  await p.reload(); await p.waitForSelector('.door'); await p.click('[data-go=story]'); assert.ok(!(await read()).story2, '두 모찌가 하나로 합쳐진다'); assert.equal(await p.$$eval('.tome', l => l.length), 4); await p.waitForFunction(() => [...document.querySelectorAll('.tome img')].every(i => i.complete && i.naturalWidth)); await shot('b-shelf');
   // 새로 쓰기 전의 저장: 레벨과 힘은 그대로, 이야기는 1화부터, 2편은 잠긴다
   let q = (await read()).story; assert.deepEqual([q.lv, q.ch, q.step, q.vol, q.later, q.pow.fire], [12, 1, 0, 1, undefined, 3]); await p.waitForSelector('.notice'); await shot('b-new'); assert.ok(await p.$('.t2:disabled'));
   // 1편을 끝내면 2편의 첫 화가 열린다

@@ -1,7 +1,7 @@
 // 모찌 이야기 4편 「첫 번째 달」. 설계와 복선은 SAGA.md, 쓰는 법은 saga1.js, saga3.js 와 같다
 // party 에 'star' 를 더하면 셋이 함께 걷는다. OPEN 이 false 이면 게임 어디에도 보이지 않는다
 import './land4.js';
-export const OPEN = false;
+export const OPEN = true;
 const fallen = { mood: 'fallen', region: '떨어지는 초원', foes: ['shard', 'copy'], party: ['geumeum', 'cat'] };
 const upside = { mood: 'upside', region: '거꾸로 선 숲', foes: ['bulb', 'moth'], party: ['geumeum', 'cat', 'star'] };
 const lamps = { mood: 'lamps', region: '불 켜진 바다', foes: ['angler', 'splash'], party: ['geumeum', 'cat', 'star'] };

@@ -1,4 +1,4 @@
-// 어드벤처 3편: 2편의 끝에서 이어지기, 시작 영상, 일행과 함께 걷기, 할 말 줍기, 가게, 마지막 화 다음의 안내
+// 어드벤처 3편: 2편의 끝에서 이어지기, 시작 영상, 일행과 함께 걷기, 할 말 줍기, 가게, 마지막 화 다음에 4편이 열림
 import assert from 'node:assert/strict';
 import { offline } from './game.js';
 await offline(async (p, { read, shot }) => {
@@ -17,6 +17,6 @@ await offline(async (p, { read, shot }) => {
   await T(r => { r.g.hero.x = r.g.look.x; r.g.hero.z = r.g.look.z + 2; }); await wait(r => r.g.mates.every(m => Math.hypot(m.x - r.g.hero.x, m.z - r.g.hero.z) < 9), '일행이 따라온다'); await p.waitForSelector('#hit.chat');
   await p.click('#bag'); await p.click('#sheet [data-act=map]'); await p.waitForSelector('.arc.port .now[data-ch="31"]'); assert.equal(await p.$$eval('.arc [data-ch]', l => l.length), 15); await shot('3-map');
   await p.click('[data-act=film]'); await p.waitForFunction(() => document.querySelector('#line').textContent.includes('뚜껑이 열리자')); await p.click('[data-go=skip]'); await p.waitForSelector('.arc.port');
-  // 3편까지 다 읽으면 다음 편을 기다린다는 안내가 나온다
-  await save({ n: 45, ch: 45, step: 10, vol: 3, film3: true }); await go(); await p.waitForSelector('.notice:has-text("4편")'); await p.click('.t3'); await p.waitForSelector('.arc.city'); assert.equal(await p.$$eval('.arc [data-ch]:not(:disabled)', l => l.length), 15); await shot('3-end');
+  // 3편까지 다 읽으면 4편이 열린다
+  await save({ n: 45, ch: 45, step: 10, vol: 3, film3: true }); await go(); await p.waitForSelector('.t4:not(:disabled):has-text("첫 번째 달")'); await p.click('.t3'); await p.waitForSelector('.arc.city'); assert.equal(await p.$$eval('.arc [data-ch]:not(:disabled)', l => l.length), 15); await shot('3-end');
 }, '어드벤처 3편 통과', { flat: true, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
