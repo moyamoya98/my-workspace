@@ -234,3 +234,7 @@ test('가까이 가기만 해서는 말을 걸지 않고, 둘이 있으면 이�
   const p = Q.freshHero(), g = Q.newQuest(p, 1, rng(4)), q = Q.stepOf(g), a = g.w.pals[q.who], still = { x: 0, z: 0 }; g.foes = []; g.w.pals.bunny = { x: a.x + 1.2, z: a.z + 1.6 }; g.hero.x = a.x + 1; g.hero.z = a.z + 1.6;
   for (let i = 0; i < 30; i++) Q.step(g, { ...still }); assert.ok(!g.talk); assert.equal(g.near, q.who); Q.step(g, { ...still, hit: true }); assert.ok(g.talk); assert.equal(g.after, 'next');
 });
+test('주울 것은 아직 닫힌 길 너머에 놓이지 않음', () => {
+  const ch = 17, steps = Q.ALL[ch - 1].steps, i = steps.findIndex(q => q.kind === 'gate'), old = steps[i - 1]; steps[i - 1] = { kind: 'find', n: 5, zone: steps[i].zone, text: '-' };
+  try { for (let s = 1; s < 60; s++) { const p = Q.freshHero(); for (let k = 1; k < ch; k++) p.done[k] = true; Q.turnPage(p); Object.assign(p, { ch, step: i - 1 }); const g = Q.newQuest(p, ch, rng(s)); assert.equal(g.finds.length, 7); for (const f of g.finds) assert.ok(f.z > g.shut[0].z + .9, `${s}: ${f.z}`); } } finally { steps[i - 1] = old; }
+});
