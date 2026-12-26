@@ -2,7 +2,7 @@
 // wake 달맞이돌에서 잠든 힘 깨우기 / gate 그 힘으로 길 열기 / wave 몰려오는 그림자 막아 내기([[이름, 수]...]가 한 무리씩)
 export const NAMES2 = { dal: '달콩 할아버지', kkam: '깜지', pumpking: '호박 기사', cactking: '선인장 장군', golem: '수정 거인', clockowl: '태엽 부엉이', geumeum: '그믐 마왕' };
 export const ITEMS2 = {
-  bell: ['단풍 방울', 30, '흔들면 그림자가 움찔해요'], water: ['오아시스 물병', 40, '마르지 않는 시원한 물이에요'], lantern: ['수정 등불', 50, '그림자 속 글씨를 비춰 줘요'], spring: ['황금 태엽', 60, '멈춘 시계를 다시 움직여요'], sugar: ['달빛 설탕', 70, '달콤하게 반짝이는 가루. 떡을 빚을 때 넣어요'],
+  bell: ['단풍 방울', 30, '그림자가 싫어하는 소리가 나요'], water: ['오아시스 물병', 40, '마르지 않는 시원한 물이에요'], lantern: ['수정 등불', 50, '그림자 속 글씨를 비춰 줘요'], spring: ['황금 태엽', 60, '멈춘 시계를 다시 움직여요'], sugar: ['달빛 설탕', 70, '달콤하게 반짝이는 가루. 떡을 빚을 때 넣어요'],
 };
 export const CHAPTERS2 = [
   { name: '단풍 언덕', sub: '사라진 치치', mood: 'maple', foes: ['shade', 'gourd'], prize: ['candy', 'knit'], goods: ['nectar', 'bomb', 'bell', 'knit'], power: 'fire',
