@@ -96,7 +96,7 @@ export const stepOf = g => g.tower ? null : ALL[g.ch - 1].steps[g.p.step];
 // 장의 마지막 이야기는 대장 언덕에서 듣는다
 export const atEnd = (g, q) => q?.kind === 'talk' && q.who === 'star' && q === ALL[g.ch - 1].steps.at(-1) && ALL[g.ch - 1].steps.some(o => o.kind === 'boss');
 let ID = 1;
-const EPB = { king: 4.6, mushking: 3.8, snowking: 3.4, crabking: 2.8, storm: 1.95, granny: 2.4, pumpking: 17 }, HIT = { king: 1.15, mushking: 1.5, snowking: 1.6, crabking: 1.6, storm: 1.2, granny: 1.6, pumpking: 3 }; // 새 1편 대장의 체력: 한 번에 한 가지 표정이 다 나올 만큼
+const EPB = { king: 4.6, mushking: 3.8, snowking: 3.4, crabking: 2.8, storm: 1.95, granny: 2.4, pumpking: 17, cactking: 13 }, HIT = { king: 1.15, mushking: 1.5, snowking: 1.6, crabking: 1.6, storm: 1.2, granny: 1.6, pumpking: 3, cactking: 3 }; // 새 1편 대장의 체력: 한 번에 한 가지 표정이 다 나올 만큼
 function foe(g, kind, x, z) { const [, life, power, spd, r, xp, boss, weak] = KIND[kind], two = volOf(g.ch) === 2, c = part(g.ch), hard = 1 + (c - 1) * .25, n2 = c - 1, hp = two ? life * (boss && isEp(g.ch) && !g.tower ? EPB[kind] : (boss ? [4.5, 6, 7.5, 8, 9] : [1.8, 2.3, 2.8, 3.2, 3.6])[n2]) : life * hard * (g.tower ? boss ? .62 : .8 : boss ? isEp(g.ch) ? EPB[kind] : [0, .62, .56, .46, .32, .28][c] : [0, .8, .7, .6, .45, .4][c]), atk = two ? power * (boss && isEp(g.ch) && !g.tower ? HIT[kind] : (boss ? [1.3, 1.7, 2, 2.25, 2.4] : [1.2, 1.6, 2, 2.3, 2.6])[n2]) : power * (1 + (c - 1) * .22) * (boss && isEp(g.ch) && !g.tower ? HIT[kind] : 1), m = 1 + (g.again ? .8 : 0), up = (two || isEp(g.ch)) && !g.tower ? edge(g.p, g.ch) : { hp: 1, atk: 1 }; return { id: ID++, kind, x, z, hx: x, hz: z, dir: g.rnd() * 6, hp: hp * m * up.hp, max: hp * m * up.hp, atk: atk * m * up.atk, spd, r, xp, weak, boss: !!boss, st: 'idle', t: g.rnd() * 2, hurt: 0, kx: 0, kz: 0, turn: 0 }; }
 export function newQuest(p, ch = p.ch, rnd = Math.random) {
   const s = stats(p), g = { p, ch, rnd, w: world(ch), again: ch < p.ch || !!p.done[ch], t: 0, out: [], foes: [], drops: [], finds: [], marks: [], zoneT: 0, hero: { x: 0, z: 5, dir: Math.PI, hp: s.hp, max: s.hp, atk: 0, combo: 0, comboT: 0, inv: 0, star: 0, v: 0, r: .6, kx: 0, kz: 0, cd: {}, toolT: 0 }, zones: [], have: 0, talk: false, buff: {} };
@@ -264,8 +264,8 @@ export function step(g, io, dt = STEP) {
   if (q?.kind === 'gate' && dist(g.gate, h) < 3.4) { g.near = 'gate'; if (go) open(g, q); return; }
   if ((q?.kind === 'look' || q?.kind === 'wake') && dist(g.look, h) < 2.6) { g.near = 'look'; if (go) say('hero', q.lines, 'next'); return; }
   if (atEnd(g, q) && dist(g.w.boss, h) < 3.4) { g.near = 'star'; if (go) say('star', q.lines, 'next'); return; }
-  if (q?.kind === 'say' && dist(g.spot, h) < 4.6) return say('n', q.lines, 'next'); if (g.sneak || g.chase || isEp(g.ch) && g.foes.some(f => f.boss && f.awake && f.hp > 0)) return;
-  const who = Object.keys(g.w.pals).filter(k => dist(g.w.pals[k], h) < 2.7).sort((a, b) => dist(g.w.pals[a], h) - dist(g.w.pals[b], h))[0]; if (!who) return; g.near = who; if (!go) return;
+  if (q?.kind === 'say' && dist(g.spot, h) < 4.6) return say('n', q.lines, 'next'); if (g.sneak || g.chase || isEp(g.ch) && g.wave?.n >= 0 || isEp(g.ch) && g.foes.some(f => f.boss && f.awake && f.hp > 0)) return;
+  const who = Object.keys(g.w.pals).filter(k => dist(g.w.pals[k], h) < 2.7).sort((a, b) => (b === q?.who) - (a === q?.who) || dist(g.w.pals[a], h) - dist(g.w.pals[b], h))[0]; if (!who) return; g.near = who; if (!go) return;
   if (g.side?.kind === 'visit' && g.side.to === who) say(who, [isEp(g.ch) ? 'hero|편지야. 답장은 안 해도 된대.' : 'hero|모찌! (편지 왔어!)', `${who}|${NAMES[g.side.who]}에게서? 고마워, 모찌.`], 'visit');
   else if (q?.kind === 'talk' && q.who === who) say(who, q.lines, 'next'); else if (who === 'snail') say(who, [], 'shop');
   else if (g.free && !g.side && asker(g) === who) say(who, [`${who}|${ASK[who] ?? '부탁이 하나 있어. 들어줄래?'}`, isEp(g.ch) ? 'hero|응. 다녀올게.' : 'hero|모찌! (맡겨 줘!)'], 'favor'); else say(who, [`${who}|${ALL[g.ch - 1].chat[who]}`], 'chat');

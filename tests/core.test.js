@@ -235,3 +235,7 @@ test('새로 쓰는 2편(아직 숨김): 1편에서 그대로 이어지고 화�
   for (const skill of [0, .6]) { const p = D.freshHero(); Object.assign(p, { lv: 20, ch: 15 }); for (let i = 1; i < D.first(2); i++) p.done[i] = true; D.turnPage(p); assert.equal(p.ch, D.first(2));
     for (let ch = D.first(2); ch <= D.last(2); ch++) { const g = D.newQuest(p, ch, rng(ch + 3)); let n = 0; while (!p.done[ch] && n++ < 60 * 600) { D.step(g, D.player(g, skill)); if (g.talk) { const q = D.stepOf(g); if (g.after === 'shop' && q.kind === 'buy') D.buy(g, q.item); D.answer(g); } g.out = []; } assert.ok(p.done[ch], `${ch}화 ${p.step} ${D.stepOf(g)?.kind}`); } assert.ok(p.pow.fire); }
 });
+test('가까이 가기만 해서는 말을 걸지 않고, 둘이 있으면 이야기할 친구가 먼저', () => {
+  const p = Q.freshHero(), g = Q.newQuest(p, 1, rng(4)), q = Q.stepOf(g), a = g.w.pals[q.who], still = { x: 0, z: 0 }; g.foes = []; g.w.pals.bunny = { x: a.x + 1.2, z: a.z + 1.6 }; g.hero.x = a.x + 1; g.hero.z = a.z + 1.6;
+  for (let i = 0; i < 30; i++) Q.step(g, { ...still }); assert.ok(!g.talk); assert.equal(g.near, q.who); Q.step(g, { ...still, hit: true }); assert.ok(g.talk); assert.equal(g.after, 'next');
+});
