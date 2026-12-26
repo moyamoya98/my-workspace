@@ -2,25 +2,30 @@
 // 두 번째 이야기의 얼굴 그림만 찍는다: node tools/bake.mjs bake2
 import * as K from '/js/kit3d.js';
 import * as A from '/js/cast2.js';
+import '/js/land3.js';
+import '/js/cast4.js';
 const { T } = K, r = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r.toneMapping = T.NeutralToneMapping; r.toneMappingExposure = .92; r.setPixelRatio(1);
 const scene = new T.Scene(), pm = new T.PMREMGenerator(r), es = new T.Scene(); es.add(K.sky(K.MOOD.meadow)); scene.environment = pm.fromScene(es, .04, 1, 1000).texture; scene.environmentIntensity = .5;
 scene.add(new T.HemisphereLight('#ffffff', '#ffd9c8', 1.25)); const sun = new T.DirectionalLight('#fff2dc', 2.7); sun.position.set(-3, 6, 6); scene.add(sun);
+const third = location.hash.startsWith('#third'); // 3편만: node tools/bake.mjs bake2 third
 const out = {}, W = 160; r.setSize(W * 3, W * 3, false); r.setClearColor(0, 0);
 function bounds(o) { const lo = new T.Vector3(9, 9, 9), hi = new T.Vector3(-9, -9, -9), v = new T.Vector3(); o.traverseVisible(e => { if (!e.isMesh || e.isInstancedMesh) return; const p = e.geometry.attributes.position; for (let i = 0; i < p.count; i += 3) { v.fromBufferAttribute(p, i).applyMatrix4(e.matrixWorld); for (const k of 'xyz') { lo[k] = Math.min(lo[k], v[k]); hi[k] = Math.max(hi[k], v[k]); } } }); return [lo.clone().add(hi).multiplyScalar(.5), hi.clone().sub(lo)]; }
 function shoot(n, o, yaw = 0, pitch = .08) {
   o.rotation.y = yaw; o.traverse(e => { if (e.isSprite) e.visible = false; }); scene.add(o); o.updateMatrixWorld(true); const cam = new T.PerspectiveCamera(16, 1, .1, 200), [c, q] = bounds(o), d = Math.max(q.x, q.y) / 2 / Math.tan(8 * Math.PI / 180) * 1.1 + q.z / 2;
   cam.position.set(c.x, c.y + Math.sin(pitch) * d, c.z + Math.cos(pitch) * d); cam.lookAt(c); r.render(scene, cam); const cv = document.createElement('canvas'); cv.width = cv.height = W; const g = cv.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(r.domElement, 0, 0, W, W); document.body.append(cv); if (n) out[n] = cv.toDataURL('image/webp', .9); scene.remove(o);
 }
-for (const k of ['dal', 'kkam']) shoot(`p-${k}`, A.ally(k));
+if (third) { for (const k of ['gull', 'coat', 'worm', 'ink', 'scale', 'mask', 'medusa', 'shellet', 'pale', 'plate', 'anchor', 'octo', 'vault', 'queen', 'hollow']) shoot(`p-${k}`, A.enemy(k), { vault: .5, anchor: .15 }[k] ?? 0); for (const k of ['clerk', 'nabi', 'seal']) shoot(`p-${k}`, A.ally(k)); }
+else { for (const k of ['dal', 'kkam']) shoot(`p-${k}`, A.ally(k));
 for (const k of ['shade', 'gourd', 'cactus', 'mole', 'bat', 'gem', 'cog', 'kite', 'knight', 'wisp', 'pumpking', 'cactking', 'golem', 'clockowl', 'geumeum']) shoot(`p-${k}`, A.enemy(k), { knight: .25, pumpking: -.1 }[k] ?? 0);
-shoot('p-nurung', A.geumeum3d(1));
+shoot('p-nurung', A.geumeum3d(1)); }
 if (location.hash === '#all') { const { mochi3d } = await import('/js/cast3d.js'); for (const f of ['fire', 'bolt', 'frost', 'wind', 'moon']) { const m = mochi3d(''); A.flavor(m, f); shoot('', m, .3); } shoot('', A.moonstone3d(), .2); for (const g of ['vine', 'mill', 'pool', 'dark', 'mist']) { const o = A.gate3d(g); o.userData.open(g === 'pool' || g === 'dark' ? 1 : 0); shoot('', o, .3, .4); } }
-if (location.hash === '#scenes') await cards();
+if (location.hash === '#scenes' || third) await cards();
 async function cards() { // 지역 그림 다섯과 이야기책 표지 둘
   const M = await import('/js/cast3d.js'), save = (n, cv, w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'), k = Math.max(w / cv.width, h / cv.height); g.imageSmoothingQuality = 'high'; g.drawImage(cv, (w - cv.width * k) / 2, (h - cv.height * k) / 2, cv.width * k, cv.height * k); out[n] = c.toDataURL('image/webp', .82); document.body.append(c); };
   const set = (mood, w, h, seed, act) => { const cv = document.createElement('canvas'); cv.style.cssText = `width:${w}px;height:${h}px;position:fixed;left:-3000px`; document.body.append(cv); const st = K.stage(cv, mood), bl = [[0, 0, 15], [0, -14, 13]], rt = [[0, 12], [-2, 4], [2, -6], [0, -20]], land = K.ground(bl, rt, seed, [[0, 2, 6]]); K.dress(st, { blobs: bl, route: rt, land, seed, trees: 26, clear: [[0, 4, 7.5], [0, 12, 8], [6, 8, 5]] }); const put = (o, x, z, s = 1, ry = 0, up = 0) => { o.position.set(x, land.y(x, z) + up, z); o.scale.setScalar(s); o.rotation.y = ry; st.scene.add(o); return o; }; K.clock.value = 2; act(st, put); st.draw(); st.draw(); return cv; };
-  const boss = { maple: 'pumpking', desert: 'cactking', crystal: 'golem', clock: 'clockowl', shadow: 'geumeum' };
-  Object.entries(boss).forEach(([m, b], i) => save(`bg-${m}`, set(m, 720, 300, 3 + i * 7, (st, put) => { put(A.enemy(b), 5.2, 1, 1, -.35); st.cam.fov = 30; st.cam.updateProjectionMatrix(); st.cam.position.set(0, 3.4, 15); st.cam.lookAt(0, 2, 0); st.look(0, 0, 2); }), 720, 300));
+  const boss = third ? { port: 'anchor', library: 'octo', market: 'vault', whale: 'queen', city: 'hollow' } : { maple: 'pumpking', desert: 'cactking', crystal: 'golem', clock: 'clockowl', shadow: 'geumeum' };
+  Object.entries(boss).forEach(([m, b], i) => save(`bg-${m}`, set(m, 720, 300, 3 + i * 7, (st, put) => { put(A.enemy(b), 5.2, 1, b === 'queen' ? .82 : 1, b === 'vault' ? -1 : -.35); st.cam.fov = 30; st.cam.updateProjectionMatrix(); st.cam.position.set(0, 3.4, 15); st.cam.lookAt(0, 2, 0); st.look(0, 0, 2); }), 720, 300));
+  if (third) return save('book-3', set('library', 640, 400, 9, (st, put) => { const m = put(M.mochi3d('', { weapon: 'star' }), .1, 5.2, 1.05, .25), g = put(A.geumeum3d(1), 3, 4.4, 1.05, -.3), c = put(M.pal3d('cat'), -2.7, 4.8, .9, .45); put(A.enemy('octo'), 4.6, -4.6, 1, -.35); st.scene.add(K.motes(60, '#e8fff4', [22, 9, 16], .16)); st.cam.fov = 34; st.cam.updateProjectionMatrix(); st.cam.position.set(0, 2.6, 15); st.cam.lookAt(0, 2.5, 0); st.look(0, 0, 3); }), 640, 400);
   save('book-1', set('night', 640, 400, 5, (st, put) => { const t = K.starTree(1.1); put(t, -3.4, -2); put(A.ally('star'), 2.9, 4.4, .9, -.35, .4); const m = put(M.mochi3d('', { weapon: 'stick' }), .5, 5, 1.05, .2); M.mood(m, 'joy'); st.cam.fov = 34; st.cam.updateProjectionMatrix(); st.cam.position.set(0, 2.6, 15); st.cam.lookAt(0, 2.5, 0); st.look(0, 0, 3); }), 640, 400);
   save('book-2', set('shadow', 640, 400, 9, (st, put) => { put(A.enemy('geumeum'), 1.3, -2.5, 1.2, -.25, 1.1); const m = put(M.mochi3d('', { weapon: 'star' }), -2.3, 5.4, 1.05, .5); A.flavor(m, 'fire'); m.userData.aura.material.opacity = .25; const c = put(A.ally('cat'), 3.5, 5, .62, -.4, 1.2); const q = K.mesh(new T.SphereGeometry(1.05, 30, 20), K.clay('#6a3fd0', { alpha: .4, rough: .05, rim: '#e8c0ff', rimPower: 1, env: 2 })); put(q, 3.5, 5, 1, 0, 1.7); st.cam.fov = 34; st.cam.updateProjectionMatrix(); st.cam.position.set(0, 2.6, 15); st.cam.lookAt(0, 2.7, 0); st.look(0, 0, 2); }), 640, 400);
 }

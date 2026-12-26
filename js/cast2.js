@@ -16,7 +16,8 @@ function slab(pts, depth, cx = 0, cy = 0, n = 48) { const c = new T.CatmullRomCu
 const cogs = (r, n, t, mat) => { const g = new T.Group(); g.add(mesh(cyl(r, r, t, 32).rotateX(Math.PI / 2), mat)); for (let i = 0; i < n; i++) { const a = i / n * 6.283; g.add(put(mesh(box(r * .32, r * .34, t), mat, Math.cos(a) * r * 1.08, Math.sin(a) * r * 1.08), 0, 0, a + Math.PI / 2)); } return g; };
 const key = mat => { const g = new T.Group(); g.add(mesh(cyl(.05, .05, .45, 10).rotateX(Math.PI / 2), mat, 0, 0, -.2)); for (const s of [-1, 1]) g.add(mesh(tor(.15, .055), mat, s * .17, 0, -.45)); return g; };
 
-const FOE = {
+export { cyl, cone, box, tor, cap, tube, put, drop, slab, cogs, tint };
+export const FOE = {
   shade(B) { B.add(mesh(drop(.72, 1.5), clay('#54407f', { rough: .35, rim: '#c79bff', rimPower: .8, glow: '#3a1f6e', power: .25, env: 1.4 }))); for (const s of [-1, 1]) B.add(mesh(S(.17, 14, 10), clay('#54407f', { rim: '#c79bff', rimPower: .8 }), s * .76, .42, .2)); return { F: { y: .62, z: .68, gap: .24, size: 1.2, eye: '#ffe25a', blush: '#c86bff' } }; },
   gourd(B) { B.add(mesh(pumpkin(.78), clay('#ff8f2e', { rough: .45, rim: '#ffe28a', rimPower: .5 })), put(mesh(tube([[0, 1.15, 0], [.04, 1.4, 0], [.2, 1.55, .05]], .09), clay('#5f8f3a')), 0, 0, 0)); const l = clay('#6fbf4a', { rim: '#e8ffb0' }); B.add(put(mesh(S(.26, 14, 10), l, -.24, 1.24, .1, 1.2, .3, .8), 0, .4, .25)); return { F: { y: .64, z: .72, gap: .26, size: 1.2, eye: '#4a2410', out: .04 } }; },
   cactus(B) { cactusBody(B, '#4fae62', .5, .62); const f = flower('#ff7fb0'); f.position.set(.05, 1.62, .05); B.add(f); return { F: { y: .82, z: .47, gap: .18, size: 1 } }; },
@@ -45,16 +46,19 @@ const TASTE = { '': ['#ffd3d6', '#fffaf5', '#ffc9d2', '#f0476a'], fire: ['#ff4f6
 export function flavor(G, id = '') { const u = G.userData; if (u.taste === id) return; u.taste = id; const [a, b, rim, cape] = TASTE[id], m = u.body.children[0]; tint(m, C(a), C(b)); m.material.emissive.set(id ? a : '#ffd9cf'); m.material.emissiveIntensity = id ? .3 : .16; if (u.cape) { u.cape.material.color.set(cape); u.cape.material.emissive.set(cape); } u.body.children.forEach(o => { if (o.isMesh && o.geometry.type === 'TorusGeometry') o.material.color.set(cape); }); if (!u.aura) { u.aura = glow('#ffffff', 4.6, 0); u.aura.position.y = .9; G.add(u.aura); } u.aura.material.color.set(id ? rim : '#ffffff'); u.aura.material.opacity = id ? .5 : 0; }
 export function enemy(kind) {
   if (kind === 'geumeum') { const O = new T.Group(), G = new T.Group(), q = geumeum3d(); q.scale.setScalar(1.8); O.add(q); G.add(O); Object.assign(G.userData, q.userData, { body: O, mochi: q }); return G; }
+  if (kind === 'hollow') { const O = new T.Group(), G = new T.Group(), q = MORE.hollow(); q.scale.setScalar(1.75); O.add(q); G.add(O); Object.assign(G.userData, q.userData, { body: O, mochi: q }); return G; }
   if (!FOE[kind]) return foe3d(kind);
   const G = new T.Group(), B = new T.Group(), o = FOE[kind](B); fuse(B); if (o.F) face(B, o.F); const u = { ...B.userData };
-  if (o.wings) { o.wings.forEach(w => B.add(w)); u.wings = o.wings; } if (o.spin) { B.add(o.spin); u.spin = o.spin; } if (o.hand) { B.add(o.hand); u.hand = o.hand; } if (o.gears) { o.gears.forEach(w => B.add(w)); u.gears = o.gears; } if (o.halo) { const h = glow(...o.halo); h.position.y = .75; B.add(h); }
+  if (o.wings) { o.wings.forEach(w => B.add(w)); u.wings = o.wings; } if (o.spin) { B.add(o.spin); u.spin = o.spin; } if (o.hand) { B.add(o.hand); u.hand = o.hand; } for (const k of ['gears', 'sway']) if (o[k]) { o[k].forEach(w => B.add(w)); u[k] = o[k]; } if (o.halo) { const h = glow(...o.halo); h.position.y = .75; B.add(h); }
   B.scale.setScalar(o.big ?? 1); B.position.y = o.fly ?? 0; const O = new T.Group(); O.add(B); G.add(O); Object.assign(G.userData, u, { body: O, inner: B, fly: o.fly ?? 0 }); return G;
 }
 // 날개, 태엽, 시곗바늘처럼 늘 움직이는 부분
-export function alive2(G, t) { const u = G.userData; if (u.wings) u.wings.forEach((w, i) => { w.rotation.y = (i ? -1 : 1) * (.25 + Math.sin(t * 13) * .55); }); if (u.spin) u.spin.rotation.z = t * 3; if (u.hand) u.hand.rotation.z = -t * 1.4; if (u.gears) u.gears.forEach((w, i) => { w.rotation.z = (i ? 1 : -1) * t * 1.6; }); if (u.fly) u.inner.position.y = u.fly + Math.sin(t * 2.6 + (u.seed ??= Math.random() * 6)) * .16; }
-const HELPERS = { mush: .92, snowman: .8, crab: 1, king: .42, mushking: .46, snowking: .5, crabking: .5, storm: .5, pumpking: .5, cactking: .5, golem: .5, clockowl: .5 };
+export function alive2(G, t) { const u = G.userData; if (u.wings) u.wings.forEach((w, i) => { w.rotation.y = (i ? -1 : 1) * (.25 + Math.sin(t * 13) * .55); }); if (u.spin) u.spin.rotation.z = t * 3; if (u.hand) u.hand.rotation.z = -t * 1.4; if (u.gears) u.gears.forEach((w, i) => { w.rotation.z = (i ? 1 : -1) * t * 1.6; }); if (u.sway) u.sway.forEach((w, i) => { w.rotation.z = Math.sin(t * 1.7 + i * 1.3) * .13; }); if (u.fly) u.inner.position.y = u.fly + Math.sin(t * 2.6 + (u.seed ??= Math.random() * 6)) * .16; }
+export const MORE = {}; // 3편부터의 인물: cast4.js 가 채운다
+export const HELPERS = { mush: .92, snowman: .8, crab: 1, king: .42, mushking: .46, snowking: .5, crabking: .5, storm: .5, pumpking: .5, cactking: .5, golem: .5, clockowl: .5 };
 export function ally(kind) {
   if (HELPERS[kind]) { const o = enemy(kind), G = new T.Group(); o.scale.setScalar(HELPERS[kind]); G.add(o); Object.assign(G.userData, o.userData); return G; }
+  if (MORE[kind]) return MORE[kind]();
   if (kind === 'geumeum') return geumeum3d(1);
   if (kind === 'kkam') { const G = enemy('shade'), u = G.userData; u.inner.scale.setScalar(.82); u.inner.add(mesh(tor(.72, .12).rotateX(Math.PI / 2), clay('#ff7f9f', { rim: '#ffe0e8' }), .0, .28), mesh(S(.13, 12, 8), clay('#ff7f9f'), .42, .16, .64, .8, 1.6, .5)); return G; }
   if (kind !== 'dal') return pal3d(kind);

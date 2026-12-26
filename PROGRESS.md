@@ -237,6 +237,13 @@
 - js/land3.js: 풍경 port, library, market, whale, city. MOOD 에 tree(나무 대신 서는 것)와 extra(바닥에 흩어지는 것)를 붙였다. 아직 게임이 부르지 않는다(js/saga3.js 를 만들 때 import)
 - 한 화면 19만~30만 면(기존 단풍 언덕 34만)
 
+## 연재 차 2: 3편 인물과 대장 (2026-12-26, v45, 아직 숨김)
+- js/cast4.js 를 import 하면 cast2.js 의 enemy(), ally() 가 알아듣는다(FOE, HELPERS, MORE 에 등록). land3.js 처럼 아직 게임이 부르지 않는다
+- 적: gull 갈매기 도깨비, coat 빈 외투 / worm 책벌레, ink 먹물 방울 / scale 저울 도깨비, mask 웃는 가면 / medusa 아기 해파리, shellet 따개비 / pale 하얀 그림자, plate 빈 문패
+- 대장: anchor 닻 선장, octo 문어 사서, vault 장부의 또르, queen 해파리 여왕, hollow 빈 모찌(u.mochi 를 지닌 geumeum 방식). 인물: clerk 가면 쓴 점원, nabi 가면 벗은 나비, seal 물범 아이
+- 얼굴 그림 p-*, 지역 그림 bg-port 등 다섯, 표지 book-3: node tools/bake.mjs bake2 third
+- u.sway: 촉수, 소매, 저울대처럼 살랑이는 부분(alive2 가 흔든다)
+
 ## 사용자 피드백
 - 12-26 오전: "연속성 있게, 1번 깨면 2번, 세 번째 네 번째도 계속. 분량 세 배. 더 짜임새 있고 흥미진진하게. 지금은 너무 유치원생용 같다"
 - 12-25: 숫자 스도쿠 대신 귀여운 그림을 깨는 느낌으로 → 반영
@@ -251,4 +258,4 @@
 - 12-26: 메뉴 순서 바꾸기, 어드벤처 두 번째 이야기(악당에게 잡혀간 친구 구하기, 모찌의 숨은 능력, 여러 전투 능력과 아이템)
 
 ## 다음
-- 연재 차 2: js/cast4.js(가칭)에 3편 말썽꾸러기 열, 대장 다섯(닻 선장, 문어 사서, 장부의 또르, 해파리 여왕, 빈 모찌), 새 인물(가면 쓴 나비, 가면 벗은 나비, 포구의 물범 아이). 이름과 성격은 SAGA.md 3편 표 아래. 얼굴 그림도 굽기(tools/bake2.html 방식). 그다음 차 3: 편 셋 엔진과 숨김 스위치(size, volOf, first, BASE, EPB, HIT, 탑 장면이 두 편만 안다), 그믐이 함께 싸우기
+- 연재 차 3: 편 셋을 다루는 엔진. (1) js/saga3.js 뼈대(EPISODES3, BARKS3, 숨김 스위치. 스위치가 꺼지면 ALL 에 들어가지 않게) (2) rpg.js 의 size, first, last, volOf, part, edge/BASE, foe() 의 두 편 배열, KIND(FOES3), EPB, HIT, 대장 기술 다섯, 탑 장면 (3) game-story.js 의 two/vol===2 판정, PIC, COLOR, 대장 외침, HELPERS, 책꽂이와 지도 (4) 그믐이 함께 싸우기: 맞을 때 한 번 막기, 기운이 차면 같이 치기
