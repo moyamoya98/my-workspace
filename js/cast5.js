@@ -43,6 +43,7 @@ Object.assign(FOE, {
 });
 Object.assign(HELPERS, { copy: .85, crow: .85, fakestar: .5, stoneowl: .5, tidal: .48, firstmoon: .5 });
 Object.assign(MORE, {
+  star2: () => pal3d('star'), // 별이를 흉내 낸 별이
   // 빈 달의 아이: 아무것도 입지 않은 진짜 모습. 맨발, 속이 비어 옅게 비치는 달
   moonkid() { const G = new T.Group(), B = new T.Group(), m = clay('#f2f4fd', { rough: .5, rim: '#ffffff', rimPower: .9, glow: '#c0c8f0', power: .25 }), sm = clay('#a8b0d0', { rough: .9, rim: '#ffffff', rimPower: .5 }); B.add(mesh(moonball(.62, 9, 8), m, 0, 1.12), mesh(lathe([[.5, .18], [.52, .24], [.4, .5], [.26, .7]], 32), sm), mesh(tube([[.05, 1.7, 0], [.12, 1.9, .02], [.02, 2.02, .04], [-.1, 1.95, .05]], .045, 14), m)); for (const s of [-1, 1]) B.add(mesh(S(.13, 14, 10), m, s * .5, .5, .2), mesh(S(.14, 14, 10), m, s * .2, .08, .12, .9, .55, 1.4), ...[0, 1, 2].map(i => mesh(S(.035, 8, 6), m, s * .2 + (i - 1) * .065, .07, .31))); fuse(B); face(B, { y: 1.08, z: .6, gap: .21, size: 1.05, eye: '#4a5080', blush: '#ffc8dc' }); G.add(B); const h = glow('#dfe4ff', 3.4, .3); h.position.y = 1.1; G.add(h); Object.assign(G.userData, B.userData, { body: B }); return G; },
   // 어린 부엉이: 키를 재 주던 아이. 귀에 연필을 꽂았다
