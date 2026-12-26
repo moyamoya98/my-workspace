@@ -1,4 +1,4 @@
-const CACHE = 'mochi-v36';
+const CACHE = 'mochi-v37';
 // 3D 캐릭터와 풍경을 찍어 둔 그림
 const MOODS = ['happy', 'think', 'cheer', 'oops'], HATS = ['', '-ribbon', '-glasses', '-scarf', '-berry', '-wizard', '-crown'], PLACES = ['meadow', 'sea', 'night', 'candy', 'snow', 'autumn', 'forest', 'sunset'];
 const ART = [...[1, 2, 3, 4, 5, 6, 7, 8, 9].map(i => `f${i}`), 'm-cloud', ...MOODS.flatMap(m => HATS.map(h => `m-${m}${h}`)), ...PLACES.flatMap(p => [`bg-${p}`, `bp-${p}`]), ...['owl', 'bunny', 'fox', 'peng', 'snail', 'puff', 'king', 'mushking', 'snowking', 'crabking', 'storm', 'chest', 'jelly', 'jelly2', 'jelly3', 'jelly4', 'jelly5', 'mush', 'snowman', 'crab', 'catback', 'catlook', 'dal', 'kkam', 'shade', 'gourd', 'cactus', 'mole', 'bat', 'gem', 'cog', 'kite', 'knight', 'wisp', 'pumpking', 'cactking', 'golem', 'clockowl', 'geumeum', 'nurung'].map(p => `p-${p}`), ...['bg-maple', 'bg-desert', 'bg-crystal', 'bg-clock', 'bg-shadow', 'bg-shore', 'book-1', 'book-2'], ...['cookie', 'gold', 'chili', 'fish', 'carrot', 'milk', 'berry', 'cup', 'tile', 'tile2', 'tile3', 'ice', 'crate', 'bush', 'b1', 'b2', 'b3', 'b4', 'b5', 'b6', 'b7'].map(t => `t-${t}`)].map(n => `art/${n}.webp`);

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { offline } from './game.js';
 await offline(async (p, { read, shot }) => {
-  await p.evaluate(() => { const s = JSON.parse(localStorage['mochi-save']); s.story = { book: 2, film: true, bag: ['lamp'], kills: {}, skill: 'nova', favors: 0, tower: 0, lv: 12, xp: 0, candy: 300, wear: { weapon: 'mush', coat: 'bark', charm: 'leaf' }, own: ['stick', 'candy', 'mush', 'bark', 'leaf'], up: {}, ch: 2, step: 0, done: { 1: true }, open: {}, pieces: 1 }; localStorage['mochi-save'] = JSON.stringify(s); Storage.prototype.setItem = () => {}; });
+  await p.evaluate(() => { const s = JSON.parse(localStorage['mochi-save']); s.story = { book: 3, film: true, bag: ['lamp'], kills: {}, skill: 'nova', favors: 0, tower: 0, lv: 12, xp: 0, candy: 300, wear: { weapon: 'mush', coat: 'bark', charm: 'leaf' }, own: ['stick', 'candy', 'mush', 'bark', 'leaf'], up: {}, ch: 2, step: 0, done: { 1: true }, open: {}, pieces: 1 }; localStorage['mochi-save'] = JSON.stringify(s); Storage.prototype.setItem = () => {}; });
   await p.reload(); await p.waitForSelector('.door'); await p.click('[data-go=story]'); await p.click('.t1'); await p.click('[data-act=book]'); await shot('t-book'); await p.click('[data-act=map]');
   const T = f => p.evaluate(`import('./js/game-story.js').then(m => { const r = m.default.test(); return (${f})(r); })`), ready = () => p.waitForSelector('#curtain', { state: 'detached' });
   await p.click('[data-act=tower]'); await ready(); await T(r => { r.g.p.skill = 'rain'; r.g.hero.star = 1; r.g.hero.hp = r.g.hero.max; }); await p.keyboard.press('x'); await p.waitForTimeout(1500); await shot('t-rain');
