@@ -2,15 +2,15 @@
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), P2 = Math.PI * 2;
 // 힘: 이름, 맛, 색, 기다리는 시간, 설명, 두 갈래(3단계에서 고른다)
 export const POWERS = {
-  fire: { name: '불꽃 구르기', form: '딸기떡', color: '#ff5a4a', cd: 6, text: '불덩이가 되어 데굴! 구르는 동안은 다치지 않아요', a: ['불꽃 길', '지나간 자리에 불길이 남아요'], b: ['한 번 더 데굴', '바로 한 번 더 구를 수 있어요'] },
-  bolt: { name: '찌릿 번개', form: '콩떡', color: '#ffc928', cd: 7, text: '번개가 적 사이를 옮겨 다니며 찌릿찌릿 멈추게 해요', a: ['번개 사슬', '번개가 여섯까지 옮겨 다녀요'], b: ['꼬마 번개구름', '구름이 따라다니며 번개를 쳐요'] },
-  frost: { name: '꽁꽁 숨결', form: '박하떡', color: '#5fcff5', cd: 9, text: '앞에 있는 적을 꽁꽁 얼려요. 얼음은 깨면 더 아파요', a: ['얼음 갑옷', '얼음이 공격을 한 번 막아 줘요'], b: ['눈보라', '둘레의 적을 모두 얼려요'] },
-  wind: { name: '산들 회오리', form: '쑥떡', color: '#62c46a', cd: 10, text: '회오리가 적을 한곳으로 모아요', a: ['쑥 향기 바람', '회오리가 부는 동안 체력이 차요'], b: ['왕회오리', '더 크고 오래 불어요'] },
-  moon: { name: '달빛 쾅', form: '달떡', color: '#b18cff', cd: 14, text: '하늘에서 달이 쿵! 가장 센 힘이에요', a: ['보름달 셋', '작은 달이 둘 더 떨어져요'], b: ['달그림자', '또 하나의 모찌가 함께 싸워요'] },
+  fire: { name: '불꽃 구르기', form: '딸기떡', color: '#ff5a4a', cd: 6, text: '불덩이가 되어 구른다. 구르는 동안은 다치지 않는다', a: ['불꽃 길', '지나간 자리에 불길이 남는다'], b: ['한 번 더 데굴', '바로 한 번 더 구를 수 있다'] },
+  bolt: { name: '찌릿 번개', form: '콩떡', color: '#ffc928', cd: 7, text: '번개가 적 사이를 옮겨 다니며 멈춰 세운다', a: ['번개 사슬', '번개가 여섯까지 옮겨 다닌다'], b: ['꼬마 번개구름', '구름이 따라다니며 번개를 친다'] },
+  frost: { name: '꽁꽁 숨결', form: '박하떡', color: '#5fcff5', cd: 9, text: '앞에 있는 적을 얼린다. 언 적은 깨질 때 더 크게 다친다', a: ['얼음 갑옷', '얼음이 공격을 한 번 막아 준다'], b: ['눈보라', '둘레의 적을 모두 얼린다'] },
+  wind: { name: '산들 회오리', form: '쑥떡', color: '#62c46a', cd: 10, text: '회오리가 적을 한곳으로 모은다', a: ['쑥 향기 바람', '회오리가 부는 동안 체력이 찬다'], b: ['왕회오리', '더 크고 오래 분다'] },
+  moon: { name: '달빛 쾅', form: '달떡', color: '#b18cff', cd: 14, text: '하늘에서 달이 떨어진다. 가장 센 힘', a: ['보름달 셋', '작은 달이 둘 더 떨어진다'], b: ['달그림자', '또 하나의 모찌가 함께 싸운다'] },
 };
 export const POWER_MAX = 5, SLOT_MAX = 3;
 // 싸움 물건: [이름, 값, 설명]
-export const TOOLS = { bomb: ['떡폭탄', 18, '펑! 둘레의 적을 크게 날려요'], nectar: ['꿀물', 15, '체력을 절반 채워요'], guard: ['방패 사탕', 20, '세 번까지 막아 줘요'], doze: ['졸음 가루', 16, '둘레의 적이 쿨쿨. 자는 적은 두 배로 아파요'] };
+export const TOOLS = { bomb: ['떡폭탄', 18, '둘레의 적을 크게 날린다'], nectar: ['꿀물', 15, '체력을 절반 채운다'], guard: ['방패 사탕', 20, '세 번까지 막아 준다'], doze: ['졸음 가루', 16, '둘레의 적이 잠든다. 자는 적은 두 배로 다친다'] };
 export const TOOL_MAX = 5;
 export const freshPower = () => ({ orbs: 0, pow: {}, way: {}, slots: [], pack: { nectar: 2 }, tool: 'nectar' });
 export function awaken(p, id) { if (p.pow[id]) return false; p.pow[id] = 1; if (p.slots.length < SLOT_MAX) p.slots.push(id); return true; }

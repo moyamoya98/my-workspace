@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { offline } from './game.js';
 await offline(async (p, { read, shot }) => {
-  await p.evaluate(() => { const s = JSON.parse(localStorage['mochi-save']); s.story = { lv: 1, xp: 0, candy: 0, wear: { weapon: 'stick', coat: '', charm: '' }, own: ['stick'], up: {}, ch: 1, step: 1, done: {}, open: {}, pieces: 0, skill: 'nova', kills: {}, favors: 0, tower: 0, bag: [], book: 3, film: true }; localStorage['mochi-save'] = JSON.stringify(s); const f = Storage.prototype.setItem; Storage.prototype.setItem = () => {}; });
+  await p.evaluate(() => { const s = JSON.parse(localStorage['mochi-save']); s.story = { lv: 1, xp: 0, candy: 0, wear: { weapon: 'stick', coat: '', charm: '' }, own: ['stick'], up: {}, ch: 1, step: 1, done: {}, open: {}, pieces: 0, skill: 'nova', kills: {}, favors: 0, tower: 0, bag: [], book: 4, film: true }; localStorage['mochi-save'] = JSON.stringify(s); const f = Storage.prototype.setItem; Storage.prototype.setItem = () => {}; });
   await p.reload(); await p.waitForSelector('.door'); await p.click('[data-go=story]'); await p.click('.t1'); await p.click('[data-ch="1"]'); await p.waitForSelector('#curtain', { state: 'detached' });
   const T = f => p.evaluate(`import('./js/game-story.js').then(m => { const r = m.default.test(); return (${f})(r); })`), near = who => T(`r => { const q = r.g.w.pals['${who}']; r.g.foes.length = 0; r.g.hero.x = q.x + 1.2; r.g.hero.z = q.z + 2; r.cam.set(q.x, 9, q.z + 13); }`);
   const tap = sel => p.evaluate(sel => { const e = [...document.querySelectorAll(sel)].find(e => e.offsetParent); e?.click(); return !!e; }, sel); // 화면 안에서 바로 눌러 기다림을 줄인다
