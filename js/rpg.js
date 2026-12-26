@@ -186,6 +186,7 @@ export function climb(g) {
 }
 // 부탁: 이야기를 끝낸 섬에서 친구들이 계속 부탁을 한다
 const ASK = { cat: '마침 잘 왔어. 손이 하나 모자라던 참이야.', berry: '기록하느라 자리를 못 비워. 대신 좀 다녀와 줄래?', frog: '촌장 일이라는 게 끝이 없군. 하나만 맡아 주게.', owl: '섬은 큰일보다 작은 일로 돌아간단다. 도와주겠니?', storm: '…갚을 게 많다. 그런데 이 덩치로는 못 하는 일이 있어서.', puff: '형한테는 비밀인데, 하나만 도와줄래?' };
+export const keeper = g => ALL[g.ch - 1].shop ?? 'snail';
 function asker(g) { const k = Object.keys(g.w.pals).filter(q => q !== 'snail'); return k.length ? k[g.p.favors % k.length] : null; }
 export function favor(g) {
   const c = ALL[g.ch - 1], who = asker(g), k = ['find', 'visit', 'find', 'beat'][g.p.favors % 4], pals = Object.keys(g.w.pals).filter(q => q !== who), to = pals[(g.p.favors * 3 + 1) % pals.length], n = k === 'beat' ? 3 : k === 'visit' ? 1 : 5; g.talk = false;
@@ -207,7 +208,7 @@ export function answer(g) {
 // 지금 가야 할 곳. 화면의 화살표가 이쪽을 가리킨다
 export function goal(g) {
   if (g.tower) return null; const q = g.free ? g.side ?? { kind: 'talk', who: asker(g) } : stepOf(g); if (!q) return null; const near = l => l.slice().sort((a, b) => dist(a, g.hero) - dist(b, g.hero))[0] ?? null;
-  if (q.kind === 'visit') return g.w.pals[q.to]; if (q.kind === 'look' || q.kind === 'wake') return g.look; if (q.kind === 'say') return g.spot; if (q.kind === 'sneak') return g.sneak; if (q.kind === 'chase') return g.chase && (g.chase.flee ? g.chase.end : g.chase); if (q.kind === 'gate') return g.gate; if (q.kind === 'wave') return near(g.foes.filter(f => f.wave && f.hp > 0)) ?? g.wave; if (q.kind === 'buy') return g.w.pals.snail; if (q.kind === 'talk') return atEnd(g, q) ? g.w.boss : g.w.pals[q.who]; if (q.kind === 'find') return near(g.finds); return near(g.foes.filter(f => f.kind === q.foe && f.hp > 0));
+  if (q.kind === 'visit') return g.w.pals[q.to]; if (q.kind === 'look' || q.kind === 'wake') return g.look; if (q.kind === 'say') return g.spot; if (q.kind === 'sneak') return g.sneak; if (q.kind === 'chase') return g.chase && (g.chase.flee ? g.chase.end : g.chase); if (q.kind === 'gate') return g.gate; if (q.kind === 'wave') return near(g.foes.filter(f => f.wave && f.hp > 0)) ?? g.wave; if (q.kind === 'buy') return g.w.pals[keeper(g)]; if (q.kind === 'talk') return atEnd(g, q) ? g.w.boss : g.w.pals[q.who]; if (q.kind === 'find') return near(g.finds); return near(g.foes.filter(f => f.kind === q.foe && f.hp > 0));
 }
 function gain(g, n) { const p = g.p; p.xp += n * (g.tower ? 1 : edge(p, g.ch).xp); while (p.xp >= expNeed(p.lv)) { p.xp -= expNeed(p.lv); p.lv++; if (p.vol === 2) p.orbs++; const s = stats(p); g.hero.max = s.hp; g.hero.hp = s.hp; g.out.push({ e: 'level', lv: p.lv }); } }
 export function earn(p, id) { if (p.own.includes(id)) { p.candy += 40; return false; } p.own.push(id); const [slot, , rank] = GEAR[id], now = p.wear[slot]; if (!now || GEAR[now][2] < rank) p.wear[slot] = id; return true; }
@@ -287,7 +288,7 @@ export function step(g, io, dt = STEP) {
   if (q?.kind === 'say' && dist(g.spot, h) < 4.6) return say('n', q.lines, 'next'); if (g.sneak || g.chase || g.wave?.n >= 0 || g.foes.some(f => f.boss && f.awake && f.hp > 0)) return;
   const who = Object.keys(g.w.pals).filter(k => dist(g.w.pals[k], h) < 2.7).sort((a, b) => (b === q?.who) - (a === q?.who) || dist(g.w.pals[a], h) - dist(g.w.pals[b], h))[0]; if (!who) return; g.near = who; if (!go) return;
   if (g.side?.kind === 'visit' && g.side.to === who) say(who, ['hero|편지야. 답장은 안 해도 된대.', `${who}|${NAMES[g.side.who]}에게서? 고마워, 모찌.`], 'visit');
-  else if (q?.kind === 'talk' && q.who === who) say(who, q.lines, 'next'); else if (who === 'snail') say(who, [], 'shop');
+  else if (q?.kind === 'talk' && q.who === who) say(who, q.lines, 'next'); else if (who === keeper(g)) say(who, [], 'shop');
   else if (g.free && !g.side && asker(g) === who) say(who, [`${who}|${ASK[who] ?? '부탁이 하나 있어. 들어줄래?'}`, 'hero|응. 다녀올게.'], 'favor'); else say(who, [`${who}|${ALL[g.ch - 1].chat[who]}`], 'chat');
 }
 function think(g, f, dt) {
