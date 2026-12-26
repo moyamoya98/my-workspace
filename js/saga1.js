@@ -10,6 +10,11 @@ const forest = { mood: 'forest', region: '속삭임 숲', foes: ['mush', 'jelly2
 const snow = { mood: 'snow', region: '눈꽃 산', foes: ['snowman', 'jelly3'] };
 const shore = { mood: 'shore', region: '노을 바닷가', foes: ['crab', 'jelly4'] };
 const garden = { mood: 'night', region: '별빛 정원', foes: ['puff', 'jelly5'] };
+// 대장이 싸우다가 뱉는 말: 체력이 셋 중 둘, 셋 중 하나 남았을 때
+export const BARKS = {
+  king: ['더 줘. 더, 더, 더!', '이상해… 다 먹었는데, 왜 안 채워져…'], mushking: ['하나라고 했다! 둘은 없다!', '명령이다… 아무도, 잠들지 마라…'], snowking: ['내가 서 있는 한, 겨울은 끝나지 않는다.', '송이야. 잠깐만, 눈 감고 있거라.'],
+  crabking: ['해야, 거기 있거라! 움직이지 마라!', '하루만… 하루만 더…'], storm: ['비켜! 시간이 없다고 했다!', '몽아, 조금만 참아. 형이 금방 간다…'], granny: ['그 정도로는, 문 앞에 못 선다!', '제발… 돌아가거라, 아가.'],
+};
 export const EPISODES1 = [
   { ...meadow, name: '당번의 거짓말', light: 'dawn', prize: ['candy'], goods: ['milk', 'lamp'],
     zones: ['별나무 언덕 아래', '꽃잎 길', '또르의 수레', '노란 언덕', '그늘 골짜기', '여우 바위'], cast: { cat: 0, bunny: 1, snail: 2, berry: 3, fox: 5 },
