@@ -1,10 +1,10 @@
 // 모찌 이야기 3편 「이름을 먹는 바다」. 설계와 복선은 SAGA.md, 쓰는 법은 saga1.js, saga2.js 와 같고 셋이 더 있다
 // party: ['geumeum', 'cat'] 늘 곁에서 걷는 일행. 화에 적고, 할 일에 적으면 그때부터 바뀐다. 그믐은 함께 싸운다
 // asides: { 자리: ['cat|…'] } 그 자리에 처음 들어설 때 걸음을 멈추지 않고 듣는 말
-// 열다섯 화가 다 될 때까지는 OPEN 이 false 이고 게임 어디에도 보이지 않는다
+// OPEN 이 false 이면 게임 어디에도 보이지 않는다(2026-12-26 공개)
 // shop: 'gull' 그 화의 가게 주인. names 는 할 일에도 적을 수 있고 그때부터 바뀐다. { fx: 'tide' } 밀물
 import './land3.js';
-export const OPEN = false;
+export const OPEN = true;
 const port = { mood: 'port', region: '잿빛 포구', foes: ['gull', 'coat'], party: ['geumeum', 'cat'] };
 const library = { mood: 'library', region: '가라앉은 도서관', foes: ['worm', 'ink'], party: ['geumeum', 'cat'] };
 const market = { mood: 'market', region: '기억 시장', foes: ['scale', 'mask'], party: ['geumeum', 'cat'] };

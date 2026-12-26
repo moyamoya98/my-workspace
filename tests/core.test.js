@@ -202,11 +202,11 @@ test('2편 힘 섞기, 약점, 맛 변신, 물건', () => {
 test('2편: 처음부터 끝까지 깰 수 있고, 지역마다 새 힘이 깨어남', () => {
   for (const skill of [.2, 1]) { const p = Q.freshHero2();
     for (let ch = Q.first(2); ch <= Q.last(2); ch++) { const g = Q.newQuest(p, ch, rng(ch + skill)); let n = 0; while (!p.done[ch] && n++ < 60 * 900) { while (p.orbs > 0 && p.slots.some(id => W.grow(p, id))); Q.step(g, Q.player(g, skill)); if (g.talk) { const q = Q.stepOf(g); if (g.after === 'shop' && q.kind === 'buy') Q.buy(g, q.item); Q.answer(g); } g.out = []; assert.ok(g.w.field(g.hero.x, g.hero.z) > -1, '섬 밖'); } assert.ok(p.done[ch], `${ch}장 ${p.step}단계에서 막힘`); }
-    assert.ok(p.lv >= 10); assert.equal(Object.keys(p.pow).length, 5); assert.equal(p.ch, Q.last(2)); }
+    assert.ok(p.lv >= 10); assert.equal(Object.keys(p.pow).length, 5); assert.equal(p.ch, Q.first(3)); }
 });
 test('이야기 잇기: 1편을 끝내야 2편, 한 명의 모찌가 그대로 자람, 옛 저장도 합쳐짐', () => {
   const run = (p, ch, skill = .6) => { const g = Q.newQuest(p, ch, rng(ch + 3)); let n = 0, faint = 0; while (!p.done[ch] && n++ < 60 * 1500) { while (p.orbs > 0 && p.slots.some(id => W.grow(p, id))); Q.step(g, Q.player(g, skill)); if (g.talk) { const q = Q.stepOf(g); if (g.after === 'shop' && q.kind === 'buy') Q.buy(g, q.item); Q.answer(g); } faint += g.out.filter(e => e.e === 'faint').length; g.out = []; } assert.ok(p.done[ch], `${ch}장`); return faint; };
-  const p = Q.freshHero(); let faint = 0, was = 0; for (let ch = 1; ch <= Q.last(2); ch++) { assert.equal(p.ch, ch); faint += run(p, ch); if (ch % 3 === 0) { assert.ok(p.lv > was, `${ch}화까지 자람`); was = p.lv; } } assert.ok(p.lv > 20 && Object.keys(p.pow).length === 5 && faint <= 3, `Lv${p.lv} 쓰러짐 ${faint}`);
+  const p = Q.freshHero(); let faint = 0, was = 0; for (let ch = 1; ch <= Q.ALL.length; ch++) { assert.equal(p.ch, ch); faint += run(p, ch); if (ch % 3 === 0) { assert.ok(p.lv > was, `${ch}화까지 자람`); was = p.lv; } } assert.ok(p.lv > 20 && Object.keys(p.pow).length === 5 && faint <= 3, `Lv${p.lv} 쓰러짐 ${faint}`);
   // 새로 쓰기 전의 저장들: 두 모찌를 합치고 1화부터
   const a = { ...Q.freshHero(), book: 2, lv: 6, ch: 3, step: 2, done: { 1: true, 2: true }, own: ['stick', 'knit'] }, b = { ...Q.freshHero2(), book: 2, lv: 9, ch: 8, step: 4, done: { 6: true, 7: true }, pow: { fire: 2, bolt: 1 }, slots: ['fire', 'bolt'], own: ['stick', 'candy'] };
   const u = Q.retell(a, b); assert.deepEqual([u.lv, u.ch, u.step, u.wear.weapon, u.pow.fire, u.vol, u.renewed, u.book], [9, 1, 0, 'candy', 2, 1, 1, 4]); assert.deepEqual(u.done, {}); assert.ok(!Q.retell({ ...Q.freshHero(), book: 2 }).renewed);
