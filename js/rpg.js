@@ -107,7 +107,7 @@ function enter(g) {
   if (q.kind === 'say') { const [x, z] = g.w.blobs[q.zone]; g.spot = { x, z: z + 1 }; }
   if (q.kind === 'sneak') { const [x, z] = g.w.blobs[q.zone], [a, b] = g.w.blobs[q.zone - 1], l = Math.hypot(x - a, z - b), nx = -(z - b) / l, nz = (x - a) / l; g.sneak = { x, z, from: { x: a, z: b }, seen: 0, tries: 0, calm: 0, guards: Array.from({ length: q.n }, (_, i) => { const k = (i + .75) / (q.n + .35), s = i % 2 ? 1 : -1; return { id: ID++, kind: q.foe, cx: a + (x - a) * k, cz: b + (z - b) * k, nx, nz, u: s * 3, s: -s, wait: 0, x: 0, z: 0, dir: 0, see: 0 }; }) }; g.foes = g.foes.filter(f => dist(f, g.sneak) > 14 && dist(f, g.sneak.from) > 12); patrol(g.sneak, 0); }
   if (q.kind === 'chase') chaseFrom(g, q);
-  if (q.kind === 'cut') { g.talk = true; g.after = 'next'; g.out.push({ e: 'cut', pic: q.pic, lines: q.lines }); }
+  if (q.kind === 'cut') { g.talk = true; g.after = 'next'; g.out.push({ e: 'cut', pic: q.pic, cast: q.cast, lines: q.lines }); }
   if (q.kind === 'find') for (let i = 0; i < q.n + 2; i++) g.finds.push({ ...roomFor(g, q.zone ? q.zone - 1 : home - 1 + i % 2), id: ID++ });
   if (q.kind === 'look' || q.kind === 'wake') g.look = { ...g.w.spots[q.zone], thing: q.thing ?? 'moonstone' };
   if (q.kind === 'gate') { const [x, z] = g.w.blobs[q.zone]; g.gate = { x, z: z - 4, thing: q.thing, power: q.power }; }
