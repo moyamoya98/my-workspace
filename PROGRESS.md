@@ -328,5 +328,10 @@
 - js/land4.js: 풍경 fallen, upside, lamps(바다), moonback, firstnight. 마을 집 다섯 가지. hot(g) 는 등불과 창처럼 스스로 빛나는 색. 한 화면 17만~37만 면
 - land4.js 는 sw.js 의 FILES 에만 있고 게임은 아직 부르지 않는다(v53)
 
+## 연재 파 2: 4편의 적과 대장 (2026-12-26, 아직 게임이 부르지 않음, v54)
+- js/cast5.js: 적 shard copy / bulb moth / angler splash / orb dust / snuff crow, 대장 fakestar stoneowl tidal lonestar firstmoon, 인물 moonkid(빈 달의 아이) owlet(어린 부엉이)
+- 그림: art/p-*.webp 17장, bg-fallen upside lamps moonback firstnight, 표지 book-4. 다시 찍기: `node tools/bake.mjs bake2 fourth`
+- three.js 를 줄여 써서 T.Shape 가 없다. 납작한 모양은 cast2.js 의 slab 으로
+
 ## 다음
-- 연재 파 2: js/cast5.js(또는 cast4.js 에 이어)로 적 열과 대장 다섯, 빈 달의 아이, 어린 부엉이. SAGA.md 4편의 대장 줄 참고. 혼자 켜진 별은 별이를 바탕으로, 첫 번째 달은 여러 이름을 껴입은 큰 달
+- 연재 파 3: js/saga4.js(OPEN=false, globalThis.SAGA4) 뼈대, rpg.js(BOOKS, FOES4, KIND, BASE 레벨 16~20, special 다섯), game-story.js(지도 제목, 바다 줄, PIC, COLOR, kinds, 책장 넷째 줄), home.js 의 이름, style.css 의 region arc tome. 별이가 53화까지 일행으로 걷는다
