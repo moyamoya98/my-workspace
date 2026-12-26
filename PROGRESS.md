@@ -333,5 +333,12 @@
 - 그림: art/p-*.webp 17장, bg-fallen upside lamps moonback firstnight, 표지 book-4. 다시 찍기: `node tools/bake.mjs bake2 fourth`
 - three.js 를 줄여 써서 T.Shape 가 없다. 납작한 모양은 cast2.js 의 slab 으로
 
+## 연재 파 3: 4편 엔진 (2026-12-26, 숨김, v55)
+- js/saga4.js: OPEN=false, 시험에서는 globalThis.SAGA4(true 또는 화 배열). 대본은 LIST 에 채운다. BARKS4 NAMES4 ITEMS4
+- 대장 기술: fakestar 예전 대장 넷의 기술을 차례로 흉내 / stoneowl 밖에서 안으로 조임 / tidal 끌어당기며 물결, 한 줄만 빈다 / lonestar 온 바닥이 터지고 별이 옆만 안전 / firstmoon 움직이면 맞는다, 끝나면 오래 쉰다
+- 일행 셋: party ['geumeum','cat','star'], 셋째는 한 발 앞에서 걷는다. 57화 대장을 달래면 별이의 평소 모습
+- 60화: 대장을 이긴 뒤의 calm 을 moonkid 로 바꿔야 한다(지금은 firstmoon 그대로). 4편 지도에는 영상 다시 보기 문이 아직 없다
+- 시험 플레이(가짜 대본)로 대장 한 번에 1분 안팎, 쓰러짐 0
+
 ## 다음
-- 연재 파 3: js/saga4.js(OPEN=false, globalThis.SAGA4) 뼈대, rpg.js(BOOKS, FOES4, KIND, BASE 레벨 16~20, special 다섯), game-story.js(지도 제목, 바다 줄, PIC, COLOR, kinds, 책장 넷째 줄), home.js 의 이름, style.css 의 region arc tome. 별이가 53화까지 일행으로 걷는다
+- 연재 하 1: 46~48화 대본. 3편 45화의 끝(종이 세 번 울림, 형이 별이를 외움, 모찌가 별이를 모름)에서 그대로 이어진다

@@ -5,9 +5,10 @@ import { ITEMS2, NAMES2 } from './tale2.js';
 import { EPISODES1 } from './saga1.js';
 import { EPISODES2 } from './saga2.js';
 import { EPISODES3, ITEMS3, NAMES3 } from './saga3.js';
+import { EPISODES4, ITEMS4, NAMES4 } from './saga4.js';
 import { POWERS, TOOLS, TOOL_MAX, asleep, awaken, cast, freshPower, hint, morph, react, stock, tick, useTool } from './power.js';
 // 책마다 몇 화인지. 연재는 한 지역이 세 화씩이다
-export const ITEMS = { ...ITEMS1, ...ITEMS2, ...ITEMS3 }, NAMES = { ...NAMES1, ...NAMES2, ...NAMES3, n: '' }, BOOKS = [EPISODES1, EPISODES2, EPISODES3].filter(b => b.length), ALL = BOOKS.flat();
+export const ITEMS = { ...ITEMS1, ...ITEMS2, ...ITEMS3, ...ITEMS4 }, NAMES = { ...NAMES1, ...NAMES2, ...NAMES3, ...NAMES4, n: '' }, BOOKS = [EPISODES1, EPISODES2, EPISODES3, EPISODES4].filter(b => b.length), ALL = BOOKS.flat();
 export const first = v => 1 + BOOKS.slice(0, v - 1).reduce((a, b) => a + b.length, 0), last = v => first(v) + (BOOKS[v - 1]?.length ?? 0) - 1, volOf = ch => { let v = 1; while (v < BOOKS.length && ch > last(v)) v++; return v; };
 export const part = ch => Math.ceil((ch - first(volOf(ch)) + 1) / 3); // 그 책의 몇 번째 지역인가
 export { EPISODES1, EPISODES2 };
@@ -57,7 +58,7 @@ export function unite(a, b) {
   for (const k of ['orbs', 'pow', 'way', 'slots', 'pack', 'tool']) p[k] = q[k]; return p;
 }
 // 2편부터는 이어 온 모찌의 세기에 맞춰 상대도 강해진다: 장마다 [기준 레벨, 체력, 힘]
-const BASE = { 6: [3, 144, 22], 7: [6, 194, 30], 8: [9, 238, 37], 9: [11, 292, 46], 10: [13, 390, 52], 11: [16, 440, 60], 12: [18, 480, 66], 13: [20, 520, 72], 14: [22, 560, 78], 15: [24, 600, 84] };
+const BASE = { 6: [3, 144, 22], 7: [6, 194, 30], 8: [9, 238, 37], 9: [11, 292, 46], 10: [13, 390, 52], 11: [16, 440, 60], 12: [18, 480, 66], 13: [20, 520, 72], 14: [22, 560, 78], 15: [24, 600, 84], 16: [26, 640, 90], 17: [28, 680, 96], 18: [30, 720, 102], 19: [32, 760, 108], 20: [34, 800, 114] };
 const plan = ch => { const L = 1 + (ch - 1) * .85, k = Math.floor((ch - 1) / 4); return [L, 60 + L * 14 + Math.min(4, k + 1) * 24 * (ch > 2), 7 + L * 2.2 + Math.min(3, k) * 6]; }; // 새 1편의 화마다 기준
 export const edge = (p, ch) => { const b = volOf(ch) === 1 ? plan(ch) : BASE[part(ch) + volOf(ch) * 5 - 5], s = stats(p); return { hp: Math.max(1, s.atk / b[2]) ** .92, atk: Math.max(1, s.hp / b[1]) ** .92 * Math.max(1, (40 + s.def * 4) / (40 + b[0] * 4)) ** .8, xp: Math.max(1, expNeed(p.lv) / expNeed(b[0])) }; };
 
@@ -80,7 +81,13 @@ export const FOES3 = {
   scale: ['저울 도깨비', 860, 86, 2.5, .8, 54, '', 'bolt'], mask: ['웃는 가면', 800, 90, 3.2, .8, 56, '', 'wind'], medusa: ['아기 해파리', 860, 94, 2.9, .75, 60, '', 'bolt'], shellet: ['따개비', 1150, 98, 1.8, .95, 62, '', 'frost'], pale: ['하얀 그림자', 1000, 102, 3.1, .8, 66, '', 'moon'], plate: ['빈 문패', 1200, 106, 2.4, .9, 70, '', 'wind'],
   anchor: ['닻 선장', 27000, 165, 2.4, 2.1, 640, 'boss', 'frost'], octo: ['문어 사서', 32000, 185, 2.5, 2.2, 720, 'boss', 'fire'], vault: ['장부의 또르', 33000, 200, 2.4, 2.2, 800, 'boss', 'bolt'], queen: ['해파리 여왕', 36000, 215, 2.6, 2.1, 880, 'boss', 'wind'], hollow: ['빈 모찌', 39000, 230, 3, 2, 1000, 'boss', 'moon'],
 };
-export const KIND = { ...FOES, ...FOES2, ...FOES3 };
+// 4편의 적
+export const FOES4 = {
+  shard: ['별 부스러기', 1080, 110, 3.2, .75, 74, '', 'wind'], copy: ['흉내쟁이', 1250, 113, 2.6, .8, 76, '', 'fire'], bulb: ['거꾸로 버섯', 1450, 116, 2, .9, 80, '', 'fire'], moth: ['잠나방', 1180, 119, 3.2, .75, 82, '', 'wind'],
+  angler: ['새끼 아귀', 1350, 122, 2.8, .85, 86, '', 'bolt'], splash: ['물도깨비', 1450, 125, 2.6, .85, 88, '', 'frost'], orb: ['달돌이', 1700, 128, 2.1, .9, 92, '', 'moon'], dust: ['먼지 토끼', 1300, 131, 3.4, .75, 94, '', 'wind'], snuff: ['꺼진 등불', 1500, 134, 2.8, .8, 98, '', 'fire'], crow: ['말 없는 허수아비', 1800, 137, 2.3, .9, 100, '', 'bolt'],
+  fakestar: ['흉내 별', 42000, 238, 2.8, 2.1, 1100, 'boss', 'wind'], stoneowl: ['돌부엉이', 46000, 250, 2.1, 2.2, 1200, 'boss', 'fire'], tidal: ['큰 밀물', 49000, 262, 2.2, 2.3, 1300, 'boss', 'frost'], lonestar: ['혼자 켜진 별', 50000, 270, 3, 2, 1400, 'boss', 'moon'], firstmoon: ['첫 번째 달', 58000, 285, 2.5, 2.3, 1600, 'boss', 'moon'],
+};
+export const KIND = { ...FOES, ...FOES2, ...FOES3, ...FOES4 };
 // 섬 모양: 남쪽 마을에서 북쪽 대장 언덕까지 길을 따라 이어진다
 export function world(ch) {
   const r = rng(ch * 977 + 5), blobs = [[0, 0, 12]], route = [[0, 7], [0, 0]]; let x = 0, z = 0;
@@ -115,11 +122,11 @@ export function newQuest(p, ch = p.ch, rnd = Math.random) {
   enter(g); return g;
 }
 // 일행: 모찌 뒤를 따라 걷는다. 그믐은 가까운 적을 함께 치고, 가끔 대신 막아 주고, 숨이 맞으면 둘이 같이 친다
-export function join(g, who) { const h = g.hero; g.mates = who.map((k, i) => g.mates.find(m => m.k === k) ?? { k, i, x: h.x + (i ? 1.8 : -1.8), z: h.z + 1.6, dir: Math.PI, v: 0, r: .6, t: 1, cover: 0, kx: 0, kz: 0 }); g.mates.forEach((m, i) => { m.i = i; }); }
+export function join(g, who) { const h = g.hero; g.mates = who.map((k, i) => g.mates.find(m => m.k === k) ?? { k, i, x: h.x + [-1.8, 1.8, 0][i], z: h.z + 1.6 + (i > 1 ? 1.2 : 0), dir: Math.PI, v: 0, r: .6, t: 1, cover: 0, kx: 0, kz: 0 }); g.mates.forEach((m, i) => { m.i = i; }); }
 export const mate = (g, k = 'geumeum') => g.mates?.find(m => m.k === k);
 function walk(g, dt) {
   const h = g.hero; for (const m of g.mates) {
-    m.t -= dt; m.cover -= dt; let x = h.x + (m.i ? 2.1 : -2.1) - Math.sin(h.dir) * .9, z = h.z - .7 - Math.cos(h.dir) * .7, stop = .5, face = null;
+    m.t -= dt; m.cover -= dt; const lead = m.i > 1; /* 셋째는 한 발 앞에서 이끈다 */ let x = h.x + [-2.1, 2.1, 1.5][m.i] + Math.sin(h.dir) * (lead ? 2.4 : -.9), z = h.z - .7 + Math.cos(h.dir) * (lead ? 2.4 : -.7), stop = .5, face = null;
     const t = g.sneak || g.chase ? null : g.foes.filter(f => f.hp > 0 && f.awake && dist(f, h) < 9 && !asleep(f)).sort((a, b) => dist(a, m) - dist(b, m))[0];
     if (t && m.k === 'geumeum') { face = t; x = t.x; z = t.z; stop = t.r + 1.3; if (dist(m, t) < t.r + 1.9 && m.t <= 0) { m.t = 1.5; m.hit = .3; strike(g, t, .5, false, 'mate'); } } else if (t) { face = t; const l = dist(t, h) || 1; const s = (h.x - t.x) * (m.z - t.z) - (h.z - t.z) * (m.x - t.x) > 0 ? 1 : -1; x = h.x + (h.x - t.x) / l * 1.5 - (h.z - t.z) / l * 3.6 * s; z = h.z + (h.z - t.z) / l * 1.5 + (h.x - t.x) / l * 3.6 * s; }
     const l = Math.hypot(x - m.x, z - m.z); if (l > 13) { m.x = h.x - Math.sin(h.dir) * 1.5; m.z = h.z - Math.cos(h.dir) * 1.5; } const v = l < stop ? 0 : Math.min(9, l * 3); m.v += (Math.min(1, v / 6) - m.v) * Math.min(1, dt * 9);
@@ -181,7 +188,7 @@ export function newTower(p, floor = 1, rnd = Math.random) {
 export const scene = (floor, vol = 1) => { const n = Math.floor((floor - 1) / 10) % 5; return vol === 1 ? [3, 6, 9, 12, 14][n] : first(vol) + 2 + n * 3; }; // 1편은 대장이 있는 화의 풍경
 export function bless(g, id) { const b = g.buff, h = g.hero; b[id] = (b[id] || 0) + 1; if (id === 'hp') { h.max = Math.round(h.max * 1.15); h.hp = Math.min(h.max, h.hp + h.max * .2); } if (id === 'heal') h.hp = Math.min(h.max, h.hp + h.max * .6); }
 export function climb(g) {
-  g.floor++; g.ch = scene(g.floor, g.p.vol === 1 ? 1 : BOOKS[2] && g.p.done[last(3)] ? 3 : 2); g.talk = false; g.pick = null; g.marks = []; g.foes = []; const f = g.floor, c = ALL[g.ch - 1], big = f % 5 === 0, n = big ? 1 : Math.min(9, 3 + Math.floor((f % 10) * .5) + Math.floor(f / 10)), two = g.p.vol === 2, life = (two ? 34 : 26) * 1.14 ** f, power = (two ? 10.5 : 9) * 1.125 ** f; // 2편은 기술이 있으니 조금 더 세게
+  g.floor++; g.ch = scene(g.floor, g.p.vol === 1 ? 1 : BOOKS[3] && g.p.done[last(4)] ? 4 : BOOKS[2] && g.p.done[last(3)] ? 3 : 2); g.talk = false; g.pick = null; g.marks = []; g.foes = []; const f = g.floor, c = ALL[g.ch - 1], big = f % 5 === 0, n = big ? 1 : Math.min(9, 3 + Math.floor((f % 10) * .5) + Math.floor(f / 10)), two = g.p.vol === 2, life = (two ? 34 : 26) * 1.14 ** f, power = (two ? 10.5 : 9) * 1.125 ** f; // 2편은 기술이 있으니 조금 더 세게
   for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + (i - (n - 1) / 2) * .55, o = foe(g, big ? c.steps.find(q => q.kind === 'boss').foe : c.foes[i % 2], big ? 0 : Math.cos(a) * 9, big ? -6 : Math.sin(a) * 9); o.hp = o.max = life * (big ? 9 : i % 2 ? 1.3 : 1); o.atk = power * (big ? 1.35 : i % 2 ? 1.2 : 1); o.xp = Math.round((4 + f * .8) * (big ? 7 : 1)); o.awake = !big; g.foes.push(o); }
 }
 // 부탁: 이야기를 끝낸 섬에서 친구들이 계속 부탁을 한다
@@ -314,6 +321,7 @@ function boss(g, f, d, dt) {
   if (ep && f.st === 'chase' && Math.hypot(h.x - f.hx, h.z - f.hz) > 17) { const l = Math.hypot(f.hx - f.x, f.hz - f.z); if (l > .5) { f.dir = Math.atan2(f.hx - f.x, f.hz - f.z); f.x += (f.hx - f.x) / l * f.spd * 1.6 * dt; f.z += (f.hz - f.z) / l * f.spd * 1.6 * dt; f.run = 1; } f.t = Math.max(f.t, .8); return; } // 멀리 달아나면 제자리로 돌아가 기다린다
   if (f.st === 'pull') { if (d > f.r + 1) { h.x += (f.x - h.x) / d * 1.7 * dt; h.z += (f.z - h.z) / d * 1.7 * dt; } if (f.t < 0) { f.st = 'rest'; f.t = 1.7; } return; }
   if (f.st === 'cast') { face(); if (f.left > 0 && (f.beat -= dt) <= 0) { f.beat = .4; f.left--; mark(h.x, h.z, 1.55, .85); if (f.kind === 'hollow') mark(f.x * 2 - h.x, f.z * 2 - h.z, 1.55, .85); if (hard && f.left % 2) mark(h.x + (g.rnd() - .5) * 8, h.z + (g.rnd() - .5) * 8, 1.55, 1); } if (f.t < 0) { f.st = 'rest'; f.t = 2.8; } return; }
+  if (f.st === 'wait') { face(); if ((f.beat -= dt) <= 0) { f.beat = hard ? .32 : .42; if (h.v > .15) mark(h.x, h.z, 1.7, .75, 1.1); else { const b = g.rnd() * 6.283, l = 3.1 + g.rnd() * 4; mark(h.x + Math.sin(b) * l, h.z + Math.cos(b) * l, 1.4, .8); } } if (f.t < 0) { f.st = 'rest'; f.t = 3.4; } return; }
   if (f.st === 'jump') { const k = dt / Math.max(dt, f.t + dt); f.x += (f.gx - f.x) * k; f.z += (f.gz - f.z) * k; f.air = Math.sin(Math.PI * clamp(1 - f.t / f.full, 0, 1)) * (f.low ? .12 : 1); if (f.t < 0) { f.air = 0; if (f.low && f.rolls > 0) { f.rolls--; face(); return special(f, h, hard, mark, g, true); } f.st = 'rest'; f.low = false; f.t = hard ? 1.2 : 1.9; } return; }
   if (f.st === 'rest') { if (f.t < 0) { f.st = 'chase'; f.t = hard ? .8 : 1.4; } return; }
   if (f.st === 'aim') { face(); if (f.t < 0) { f.st = 'rest'; f.t = hard ? 1.2 : 1.8; } return; }
@@ -327,6 +335,7 @@ function boss(g, f, d, dt) {
 }
 // 2편 대장마다 하나뿐인 기술. 빨간 동그라미의 모양이 저마다 달라 피하는 법도 다르다
 function special(f, h, hard, mark, g, more) {
+  if (f.kind === 'fakestar') { const K = ['cactking', 'snowking', 'clockowl', 'granny']; f.copy = ((f.copy ?? -1) + 1) % 4; f.kind = K[f.copy]; special(f, h, hard, mark, g, more); f.kind = 'fakestar'; return; } // 남의 기술을 하나씩 흉내 낸다. 피하는 법은 이미 배웠다
   const a = Math.atan2(h.x - f.x, h.z - f.z), at = (b, d, r, t, k) => mark(f.x + Math.sin(b) * d, f.z + Math.cos(b) * d, r, t, k); f.st = 'aim'; f.t = 1.7; g.out.push({ e: 'special', k: f.kind, id: f.id });
   if (f.kind === 'king') { f.st = 'pull'; f.t = 2; mark(f.x, f.z, hard ? 5.2 : 4.4, 2, 1.3); } // 숨을 들이마신다: 끌려가지 않게 멀리 달아난다
   if (f.kind === 'mushking') { const c = Math.cos(a), s = Math.sin(a); f.t = 2.9; for (let i = -4; i <= 4; i++) for (let j = 0; j < 5; j++) mark(f.x + s * (1 + j * 2.1) + c * i * 2.1, f.z + c * (1 + j * 2.1) - s * i * 2.1, 1.05, i % 2 ? hard ? 2 : 2.4 : 1.25); } // 하나, 둘: 줄을 맞춰 번갈아 밟는다. 밟고 지나간 줄로 옮겨 선다
@@ -343,6 +352,10 @@ function special(f, h, hard, mark, g, more) {
   if (f.kind === 'vault') { const n = hard ? 3 : 2, s0 = g.rnd() < .5 ? 1 : -1, c = Math.cos(a), s = Math.sin(a); f.t = 1.5 + n * 1.15; for (let w = 0; w < n; w++) for (let i = 0; i < 3; i++) for (let j = 0; j < 5; j++) { const u = (i * 2.4 + 1.45) * s0 * (w % 2 ? -1 : 1), v = -1 + j * 2.4; mark(f.x + s * v + c * u, f.z + c * v - s * u, 1.4, 1.35 + w * 1.15); } } // 저울이 기운다: 왼쪽과 오른쪽이 번갈아 눌린다
   if (f.kind === 'queen') { f.t = hard ? 4 : 3; const x = h.x, z = h.z; for (let i = 0; i < 10; i++) mark(x + Math.sin(i * .6283) * 3.1, z + Math.cos(i * .6283) * 3.1, 1.15, 1.25); mark(x, z, 2, 2.35, 1.2); if (hard) for (let i = 0; i < 14; i++) mark(x + Math.sin(i * .4488) * 5, z + Math.cos(i * .4488) * 5, 1.15, 3.4); } // 자장가: 처음에는 가만히, 그다음에는 달아난다
   if (f.kind === 'hollow') { f.st = 'cast'; f.left = hard ? 8 : 6; f.beat = 0; f.t = f.left * .4 + .9; } // 모찌의 걸음을 거울처럼 따라 밟는다
+  if (f.kind === 'stoneowl') { const x = h.x, z = h.z, n = hard ? 4 : 3; f.t = 1.4 + n * .6; for (let j = 0; j < n; j++) { const d = (n - 1 - j) * 2.35, m = d ? Math.round(d * 2.6) : 1; for (let i = 0; i < m; i++) mark(x + Math.sin(i * 6.283 / m) * d, z + Math.cos(i * 6.283 / m) * d, d ? 1.3 : 1.9, 1.2 + j * .62); } } // 침묵이 밖에서 안으로 조여 온다: 먼저 터진 바깥으로 빠져나간다
+  if (f.kind === 'tidal') { const c = Math.cos(a), s = Math.sin(a), n = hard ? 2 : 1; f.st = 'pull'; f.t = 2.1 + n * 1.4; let o = 0; for (let w = 0; w < n; w++) { o = w ? o + (o > 0 ? -2 : 2) : Math.floor(g.rnd() * 3) - 1; for (let j = 0; j < 5; j++) for (let i = -4; i <= 4; i++) if (i !== o) mark(f.x + s * (12.5 - j * 2.4) + c * i * 2.4, f.z + c * (12.5 - j * 2.4) - s * i * 2.4, 1.3, 1.3 + j * .24 + w * 1.7); } } // 바다가 끌어당기며 등 뒤에서 물결이 닫힌다: 빈 물길에 서서 버틴다
+  if (f.kind === 'lonestar') { f.t = 3.1; for (let u = -5; u <= 5; u++) for (let v = -5; v <= 5; v++) { const x = u * 2.25 + (v & 1) * 1.1, z = v * 2.05, l = Math.hypot(x, z); if (l > 5.2 && l < 12) mark(f.x + x, f.z + z, 1.45, 2.5, 1.1); } if (hard) { const s = g.rnd() < .5 ? 1 : -1; for (let i = 0; i < 4; i++) at(a + s * (.55 + i * .7), 3.6, 1.25, 2.1); } } // 혼자 다 막으려 한다: 달아나지 말고 별이 옆에 선다
+  if (f.kind === 'firstmoon') { f.st = 'wait'; f.t = hard ? 3.6 : 3; f.beat = .9; } // 가지 말라고 한다: 움직이지 않고 기다려 준다
   if (f.kind === 'geumeum') { mark(h.x, h.z, 3.9, 1.6, 1.4); g.marks.at(-1).moon = true; if (hard) for (let i = 0; i < 6; i++) at(a + i * 1.047, 5.6, 1.4, 2.1); } // 까만 달이 떨어진다
 }
 // 자동 시험용 손님: skill 0이면 피하지 않고 달려들기만 한다
